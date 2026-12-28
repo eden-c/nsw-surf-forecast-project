@@ -5,6 +5,35 @@ that look good on the day you pick.
 
 See `STATUS.md` for what works, what is untested and what to do next.
 
+![The page on a phone, with sample data](docs/screenshots/2-closest-first.png)
+
+## Try it on your computer
+
+You need Python 3.11 or newer.
+
+    pip install -e .
+    python -m surf.build --source sample
+    python -m http.server --directory _site
+
+Then open http://localhost:8000. Use `--source live` for the real forecast.
+
+## Run the tests
+
+    pip install -e ".[dev]"
+    playwright install chromium
+    pytest
+
+The tests never touch the internet. Add `SAVE_SCREENSHOTS=1` to refresh `docs/screenshots`.
+
+## Where things are
+
+| Path | What it does |
+| --- | --- |
+| `spots.yaml` | The surf spots. Edit this to add, fix or remove one. |
+| `suburbs.yaml` | Suburbs for people who don't share their location. |
+| `surf/` | Fetches the forecast, scores it and builds the page. |
+| `web/` | The page itself: plain HTML, CSS and JavaScript. |
+
 ## How the rough estimate works
 
 Every daylight hour at every beach gets a score from 0 to 100. Green means 60 or more.

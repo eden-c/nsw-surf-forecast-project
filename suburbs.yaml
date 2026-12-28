@@ -1,0 +1,66 @@
+# Suburbs for the picker people get when they don't share their location.
+# Each is [latitude, longitude] of the suburb's middle, from GeoNames (CC BY 4.0).
+
+Newcastle and Lake Macquarie:
+  Newcastle: [-32.930, 151.780]
+  Merewether: [-32.948, 151.743]
+  Charlestown: [-32.968, 151.693]
+  Belmont: [-33.027, 151.660]
+  Swansea: [-33.088, 151.637]
+Central Coast:
+  The Entrance: [-33.339, 151.498]
+  Wyong: [-33.283, 151.423]
+  Gosford: [-33.424, 151.344]
+  Terrigal: [-33.448, 151.447]
+  Avoca Beach: [-33.468, 151.434]
+  Woy Woy: [-33.484, 151.325]
+Northern Beaches:
+  Palm Beach: [-33.597, 151.324]
+  Newport: [-33.656, 151.314]
+  Mona Vale: [-33.678, 151.303]
+  Narrabeen: [-33.713, 151.297]
+  Dee Why: [-33.751, 151.289]
+  Brookvale: [-33.761, 151.274]
+  Frenchs Forest: [-33.748, 151.223]
+  Manly: [-33.798, 151.288]
+North Shore:
+  Mosman: [-33.839, 151.240]
+  North Sydney: [-33.839, 151.207]
+  Chatswood: [-33.800, 151.183]
+  Hornsby: [-33.702, 151.099]
+City and Inner West:
+  Sydney city centre: [-33.868, 151.207]
+  Surry Hills: [-33.884, 151.213]
+  Newtown: [-33.898, 151.178]
+  Glebe: [-33.879, 151.184]
+  Balmain: [-33.855, 151.183]
+  Marrickville: [-33.907, 151.155]
+Eastern Suburbs:
+  Bondi Junction: [-33.893, 151.247]
+  Bondi Beach: [-33.891, 151.279]
+  Randwick: [-33.914, 151.249]
+  Coogee: [-33.920, 151.255]
+  Maroubra: [-33.950, 151.233]
+South:
+  Rockdale: [-33.950, 151.133]
+  Hurstville: [-33.968, 151.101]
+  Miranda: [-34.039, 151.100]
+  Cronulla: [-34.063, 151.150]
+  Sutherland: [-34.031, 151.055]
+  Engadine: [-34.066, 151.013]
+West:
+  Strathfield: [-33.881, 151.080]
+  Ryde: [-33.819, 151.106]
+  Parramatta: [-33.818, 151.003]
+  Castle Hill: [-33.733, 151.000]
+  Blacktown: [-33.767, 150.917]
+  Bankstown: [-33.917, 151.033]
+  Liverpool: [-33.919, 150.926]
+  Campbelltown: [-34.067, 150.817]
+  Penrith: [-33.750, 150.700]
+Illawarra:
+  Helensburgh: [-34.178, 150.995]
+  Thirroul: [-34.316, 150.921]
+  Wollongong: [-34.424, 150.893]
+  Port Kembla: [-34.482, 150.901]
+  Shellharbour: [-34.583, 150.867]

@@ -12,7 +12,7 @@
 - [x] 1. Spots
 - [x] 2. Forecast data
 - [x] 3. Rough score
-- [ ] 4. Web page
+- [x] 4. Web page
 - [ ] 5. Daily job
 - [ ] 6. Laptop collector
 - [ ] 7. Training pipeline
@@ -41,3 +41,14 @@
   suit sheltered Manly while being too big for open beaches.
 - Green starts at 60. That is my judgement and has not been compared with real surf.
 - Point breaks score too low in swell that bends around a corner.
+
+**Web page**
+- Your location is held in memory only. It isn't saved or sent, and the page's security
+  policy blocks connections to any other site. A suburb you pick is remembered.
+- Before you share a location, green spots are listed north to south, so the page is
+  useful straight away.
+- Distances are straight lines. Broken Bay makes Whale Beach look close to MacMasters
+  Beach when the drive is well over an hour.
+- Each day shows how many spots are green, and a day with none points to the next that has some.
+- Hours already past and hours in the dark are never offered.
+- Swell shown is the height out at sea, in metres. Wind is in km/h.

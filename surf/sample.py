@@ -13,18 +13,19 @@ from surf.spots import Spot
 
 WAVE_DAYS = 10  # like the real wave model, which stops before the wind does
 
-# One line per day, repeated: south swell (m, s), north-east swell (m, s), and the wind.
+# One line per day, then it repeats: main swell (m, s, degrees it comes from), north-east
+# swell (m, s), and the kind of wind. Chosen to give a mix of green and not green.
 PATTERN = [
-    (1.5, 11, 0.6, 7, "sea breeze"),
-    (1.3, 10, 0.7, 7, "sea breeze"),
-    (0.8, 9, 0.9, 8, "northerly"),
-    (0.6, 8, 0.8, 7, "southerly"),
-    (2.6, 9, 0.5, 6, "southerly"),
-    (2.2, 12, 0.4, 7, "offshore"),
-    (1.6, 12, 0.4, 7, "offshore"),
-    (1.0, 10, 0.5, 7, "sea breeze"),
-    (0.4, 8, 0.3, 6, "sea breeze"),
-    (0.9, 13, 0.4, 7, "sea breeze"),
+    (1.1, 9, 180, 0.4, 7, "sea breeze"),
+    (1.2, 10, 175, 0.4, 7, "sea breeze"),
+    (0.9, 9, 150, 0.8, 8, "northerly"),
+    (0.6, 8, 160, 0.9, 7, "southerly"),
+    (2.6, 9, 185, 0.5, 6, "southerly"),
+    (2.9, 12, 175, 0.4, 7, "offshore"),
+    (1.7, 12, 170, 0.4, 7, "offshore"),
+    (1.1, 10, 165, 0.5, 7, "sea breeze"),
+    (0.4, 8, 150, 0.3, 6, "sea breeze"),
+    (1.0, 11, 120, 0.4, 7, "sea breeze"),
 ]
 
 
@@ -64,20 +65,20 @@ def _blend(i: int, column: int) -> float:
 def _waves(spot: Spot, i: int) -> dict:
     if i >= 24 * WAVE_DAYS or i == 30:  # nothing past day 10, and one hour lost on day 2
         return dict.fromkeys(WAVES.units)
-    south_facing = 1 + 0.15 * (-33.7 - spot.lat)  # south swell is a little bigger down south
-    south, south_s = _blend(i, 0) * south_facing, _blend(i, 1)
-    east, east_s = _blend(i, 2), _blend(i, 3)
+    bigger_south = 1 + 0.15 * (-33.7 - spot.lat)  # south swell is a little bigger down south
+    south, south_s, south_from = _blend(i, 0) * bigger_south, _blend(i, 1), _blend(i, 2)
+    east, east_s = _blend(i, 3), _blend(i, 4)
     chop = 0.02 * _wind(spot, i)["wind_speed_10m"]
     row = {
         "wave_height": (south**2 + east**2 + chop**2) ** 0.5,
         "wave_period": (south * south_s + east * east_s) / (south + east),
-        "wave_direction": (165 * south + 70 * east) / (south + east),
+        "wave_direction": (south_from * south + 70 * east) / (south + east),
         "wind_wave_height": chop,
         "wind_wave_period": 2 + 3 * chop,
         "wind_wave_direction": _wind(spot, i)["wind_direction_10m"],
         "swell_wave_height": south,
         "swell_wave_period": south_s,
-        "swell_wave_direction": 160 + 10 * sin(i / 40),
+        "swell_wave_direction": south_from,
         "secondary_swell_wave_height": east,
         "secondary_swell_wave_period": east_s,
         "secondary_swell_wave_direction": 70 + 12 * cos(i / 30),
@@ -91,7 +92,7 @@ def _waves(spot: Spot, i: int) -> dict:
 
 def _wind(spot: Spot, i: int) -> dict:
     day, hour = divmod(i, 24)
-    kind = PATTERN[day % len(PATTERN)][4]
+    kind = PATTERN[day % len(PATTERN)][5]
     if kind == "southerly":
         speed, direction = 34 + 6 * sin(i / 5), 190
     elif kind == "northerly":

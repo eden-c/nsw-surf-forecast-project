@@ -1,0 +1,304 @@
+:root {
+  color-scheme: light dark;
+  --page: #f3f6f6;
+  --card: #ffffff;
+  --ink: #12232b;
+  --soft: #50626b;
+  --line: #d3dcdd;
+  --green: #0d6b46;
+  --on-green: #ffffff;
+  --alert: #ffe9a8;
+  --on-alert: #3d2c00;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #0e181d;
+    --card: #17252c;
+    --ink: #e7eef0;
+    --soft: #a3b4bb;
+    --line: #2b3d46;
+    --green: #57c892;
+    --on-green: #06281a;
+    --alert: #4d3a05;
+    --on-alert: #ffedb8;
+  }
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0 auto;
+  max-width: 34rem;
+  padding: 0 1rem 2rem;
+  background: var(--page);
+  color: var(--ink);
+  font: 1rem/1.45 system-ui, sans-serif;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+}
+
+button,
+select {
+  min-height: 3rem;
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  background: var(--card);
+  color: inherit;
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:active,
+summary:active {
+  opacity: 0.6;
+}
+
+:focus-visible {
+  outline: 3px solid var(--green);
+  outline-offset: 2px;
+}
+
+.alert {
+  margin: 0 -1rem;
+  padding: 0.75rem 1rem;
+  background: var(--alert);
+  color: var(--on-alert);
+}
+
+header {
+  padding: 1.25rem 0 1rem;
+}
+
+h1 {
+  font-size: 1.75rem;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+header p {
+  margin-top: 0.35rem;
+  color: var(--soft);
+}
+
+/* Where to measure from */
+
+#place {
+  display: grid;
+  gap: 0.25rem;
+}
+
+#locate:not(.link),
+#retry {
+  width: 100%;
+  border-color: var(--green);
+  background: var(--green);
+  color: var(--on-green);
+  font-weight: 600;
+}
+
+#locate:disabled {
+  opacity: 0.7;
+}
+
+#ways {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1.5rem;
+}
+
+.link {
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-decoration: underline;
+}
+
+#picker {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+#suburb {
+  width: 100%;
+  padding: 0 0.75rem;
+}
+
+#place-note {
+  color: var(--soft);
+}
+
+/* Days */
+
+#days {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  gap: 0.5rem;
+  margin: 1rem -1rem 0;
+  padding: 0.5rem 1rem;
+  overflow-x: auto;
+  background: var(--page);
+  scrollbar-width: none;
+}
+
+#days button {
+  display: grid;
+  flex: none;
+  min-width: 5.25rem;
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+  line-height: 1.3;
+}
+
+#days .count {
+  color: var(--soft);
+  font-size: 0.875rem;
+}
+
+#days [aria-pressed="true"] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--page);
+}
+
+#days [aria-pressed="true"] .count {
+  color: inherit;
+}
+
+/* Green spots */
+
+h2 {
+  margin-top: 1rem;
+  font-size: 1.25rem;
+}
+
+#hint,
+#gaps {
+  color: var(--soft);
+}
+
+#retry {
+  margin-top: 1rem;
+}
+
+#spots {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0.75rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.spot {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 1rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--line);
+  border-left: 0.4rem solid var(--green);
+  border-radius: 0.6rem;
+  background: var(--card);
+}
+
+h3 {
+  font-size: 1.15rem;
+  line-height: 1.25;
+}
+
+.distance {
+  font-weight: 600;
+}
+
+.region {
+  grid-column: 1 / -1;
+  color: var(--soft);
+  font-size: 0.9rem;
+}
+
+.best {
+  grid-column: 1 / -1;
+  margin-top: 0.5rem;
+}
+
+.window {
+  grid-column: 1 / -1;
+}
+
+.best strong {
+  color: var(--green);
+  font-size: 1.15rem;
+}
+
+dl {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: max-content 1fr;
+  column-gap: 1rem;
+  margin: 0.5rem 0 0;
+}
+
+dl div {
+  display: contents;
+}
+
+.estimate {
+  grid-column: 1 / -1;
+  margin-top: 0.35rem;
+  color: var(--soft);
+  font-size: 0.9rem;
+}
+
+dt {
+  color: var(--soft);
+}
+
+dd {
+  margin: 0;
+}
+
+/* Credits */
+
+footer {
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+  color: var(--soft);
+  font-size: 0.9rem;
+}
+
+details {
+  margin-top: 0.5rem;
+}
+
+summary {
+  padding: 0.6rem 0;
+  cursor: pointer;
+}
+
+details p {
+  margin-bottom: 0.5rem;
+}
