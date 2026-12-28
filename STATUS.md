@@ -15,7 +15,7 @@
 - [x] 4. Web page
 - [x] 5. Daily job
 - [x] 6. Laptop collector (written, never run)
-- [ ] 7. Training pipeline
+- [x] 7. Training pipeline (tested on invented data only)
 
 ## Decisions I made
 
@@ -77,3 +77,16 @@
   forecast would know things Surfline didn't at the time.
 - Height and wind are stored as worded on the page. Training doesn't use them, because the
   web page won't have them.
+
+**Training**
+- Green means a label of Fair or better. I couldn't check where Surfline's green starts, so
+  training prints every label with its colour for you to compare.
+- The latest quarter of the collection dates is the test. The same hour appears on many
+  dates, so hours from the test period are also removed from the earlier dates. Without that,
+  models scored well even on random labels.
+- The baseline says green every time. A model is only worth using if it beats the rough
+  estimate too, so that is in the same table.
+- Gradient boosting normally holds out rows at random to decide when to stop. I turned that off.
+- Models see only Open-Meteo data and the beach's direction, because that is all the page has.
+- Nothing is tuned. There is no point until there are real ratings.
+- A model can't be saved if any of its data is synthetic.

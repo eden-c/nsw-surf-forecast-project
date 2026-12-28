@@ -34,6 +34,7 @@ The tests never touch the internet. Add `SAVE_SCREENSHOTS=1` to refresh `docs/sc
 | `surf/` | Fetches the forecast, scores it and builds the page. |
 | `web/` | The page itself: plain HTML, CSS and JavaScript. |
 | `collector/` | Collects Surfline ratings on your laptop. |
+| `training/` | Learns from those ratings. |
 | `.github/workflows/` | The daily refresh, and the tests on pull requests. |
 
 ## Collecting Surfline ratings
@@ -65,6 +66,23 @@ prints with the page. The top of `collector/reader.py` says how to fix it. Pages
 
 Everything stays in the `private` folder, which git ignores. Don't share that folder: it holds
 your Surfline login.
+
+## Training a classifier
+
+    pip install -e ".[training]"
+    python -m training --synthetic        # try the code on invented data; never saves a model
+    python -m training                    # compare the models on the ratings you collected
+    python -m training --save boosting    # also save one, trained on every date
+
+It compares a baseline that always says green, logistic regression and gradient boosting, next
+to the rough estimate. For each one it prints precision and recall for green, measured on the
+latest quarter of your collection dates. Hours close together are much alike, so treat small
+differences as noise.
+
+It needs ratings from at least 8 dates, read by a verified page reader. More dates with
+different swells will teach it more than more hours will.
+
+The web page can't use a trained model yet. It still shows the rough estimate.
 
 ## How the rough estimate works
 
