@@ -1,21 +1,85 @@
 # Status
 
-> **Not on GitHub yet.** No repository was attached to this session, and none of the
-> ones I can see is a surf project. Each stage is committed locally, ready to push.
+> **The forecast is sample data for now.** I couldn't read a real one from this session. Its
+> network settings block `marine-api.open-meteo.com` (waves), and `api.open-meteo.com` (wind)
+> answered "Daily API request limit exceeded". The page shows a yellow warning while it has
+> sample data. The daily job on GitHub only ever uses the real forecast.
 
-> **The forecast is sample data for now.** This session's network settings block
-> `marine-api.open-meteo.com` (waves), and `api.open-meteo.com` (wind) answered
-> "Daily API request limit exceeded". Nothing here has read a real wave forecast yet.
+> **Not on GitHub yet.** No repository was attached to this session, so nothing is pushed and
+> there is no pull request. Everything is committed on the branch `claude/surf-forecast`.
 
-## Progress
+All seven stages are built. All 160 tests pass on Python 3.11, 3.13 and 3.14.
 
-- [x] 1. Spots
-- [x] 2. Forecast data
-- [x] 3. Rough score
-- [x] 4. Web page
-- [x] 5. Daily job
-- [x] 6. Laptop collector (written, never run)
-- [x] 7. Training pipeline (tested on invented data only)
+## Your next steps
+
+1. **Create the repository.** Use the form in the Claude session. Name it `surf-forecast` and
+   make it public, because GitHub Pages is only free for public repositories. I can then push
+   everything and open the pull request.
+2. **Turn on GitHub Pages before you merge.** In the repository, go to Settings > Pages >
+   Build and deployment > Source, and pick **GitHub Actions**.
+3. **Merge the pull request** from `claude/surf-forecast` into `main`.
+4. **Check the first run.** Merging starts "Daily forecast" in the Actions tab. When it
+   finishes, open `https://YOUR-NAME.github.io/surf-forecast/` on your phone and tap "Use my
+   location". If it failed with "Daily API request limit exceeded", press Run workflow after
+   11 am Sydney time, when the limit resets (10 am in winter).
+5. **Check the spots.** 11 of them have a `check` note in `spots.yaml`. Add any Surfline
+   addresses you know, too. Only three spots have one, and the collector skips the rest.
+6. **Set up your laptop.** You need Python 3.11 or newer.
+
+       git clone https://github.com/YOUR-NAME/surf-forecast.git
+       cd surf-forecast
+       python3 -m venv .venv            # Windows: py -m venv .venv
+       source .venv/bin/activate        # Windows: .venv\Scripts\activate
+       pip install -e ".[collector,training]"
+       playwright install chromium
+
+7. **Try the page reader on a real page.** Open a spot on Surfline in Chrome and choose Save
+   page as > "Webpage, Single File". Then run this and compare what it prints with the page:
+
+       python -m collector import ~/Downloads/NAME-OF-FILE.mhtml
+
+   It will probably be wrong at first. Give the saved page to Claude and ask it to fix
+   `collector/reader.py`. When it's right, set `VERIFIED = True` in `collector/reader.py` and
+   run `python -m collector reread`. Keep the saved page out of the public repository, because
+   it may contain your account details.
+8. **Collect ratings once a day.** Either save pages by hand and import them within 12 hours,
+   or use the collector:
+
+       python -m collector login        # once, to log in yourself
+       python -m collector collect      # daily
+
+   **Read Surfline's terms before using `collect`.** They are reported to ban "any robot,
+   spider, scraper or other automated means" of access. I only have that from
+   [another project](https://github.com/bengro/surfline-mcp), because I didn't open Surfline's
+   site. Importing pages you saved by hand involves no automation.
+9. **Train a model** once you have ratings from at least 8 dates, and ideally 30 or more:
+
+       python -m training
+
+   If one clearly beats the rough estimate, the next job is to put it on the page. That part
+   isn't built.
+
+## What works
+
+- **The page.** Location button, suburb list if location is refused, day picker, and green
+  spots by distance with best time, swell and wind. Tested in Chrome at phone width, with
+  pictures in `docs/screenshots`.
+- **The forecast code.** It copes with gaps, retries short outages, refuses bad data, and
+  leaves the last good page alone when something fails.
+- **The daily job's steps**, run here in a clean copy.
+- **Importing, storing and re-reading saved pages**, using a page I made up.
+- **Training**, using invented ratings. No model was saved.
+
+## What is untested
+
+- **A real forecast.** The code follows Open-Meteo's published source code, but it has never
+  read a real reply. I expect about 10 days of waves. Each run prints how many really came.
+- **The jobs on GitHub.** They pass a workflow checker but have never run there.
+- **The Surfline page reader.** It was written without seeing a real page.
+- **The collector.** I never ran it. The browser window and your saved login are untried.
+- **Training on real ratings.**
+- **Real phones, and Safari.** I only had Chrome.
+- **Whether green means good surf.** Compare it with what you see at the beach.
 
 ## Decisions I made
 
@@ -61,6 +125,8 @@
 - It also runs when something is merged to `main`, or when you press "Run workflow".
 - If the forecast can't be fetched, the run fails and the last page stays online. The page
   warns people once its forecast is more than 36 hours old.
+- GitHub pauses scheduled jobs in a public repository after 60 days without a commit. If that
+  happens, turn the job back on in the Actions tab.
 - I added a second small workflow that runs the tests on pull requests, so changes to
   `spots.yaml` get checked too.
 

@@ -102,7 +102,7 @@ def main() -> None:
     commands.add_parser("login", help="open the browser so you can log in to Surfline yourself")
     commands.add_parser("collect", help="save the forecast, then open and save each spot's page, one at a time")
     importer = commands.add_parser("import", help="read pages you saved by hand")
-    importer.add_argument("files", nargs="+", type=Path)
+    importer.add_argument("files", nargs="+", type=lambda name: Path(name).expanduser())
     importer.add_argument("--spot", help="the spot's id in spots.yaml, if the page doesn't say which it is")
     importer.add_argument("--saved-at", type=saved.sydney_time, help='Sydney time, such as "2026-12-30 07:15"')
     commands.add_parser("reread", help="read every saved page again, after fixing the reader")
