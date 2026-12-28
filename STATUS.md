@@ -10,7 +10,7 @@
 ## Progress
 
 - [x] 1. Spots
-- [ ] 2. Forecast data
+- [x] 2. Forecast data
 - [ ] 3. Rough score
 - [ ] 4. Web page
 - [ ] 5. Daily job
@@ -26,3 +26,11 @@
   agree with GeoNames place locations.
 - 11 spots have a `check` note in `spots.yaml` where the beach curves a lot or I had to
   choose which part of it to use.
+
+**Forecast data**
+- Each run asks for 16 days, the most Open-Meteo allows, then counts how many really came
+  back. Its wave model runs about 10 days, so expect about 10 on the page.
+- One request covers all 25 spots, so a run uses roughly 60 of the 10,000 free calls a day.
+- If a real forecast can't be fetched, the run fails. It never falls back to sample data.
+- Replies with the wrong units, missing spots or a far-away location are refused.
+- Sample data carries a mark inside the data itself, which switches on the page's warning.
