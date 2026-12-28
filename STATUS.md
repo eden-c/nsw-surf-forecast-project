@@ -11,7 +11,7 @@
 
 - [x] 1. Spots
 - [x] 2. Forecast data
-- [ ] 3. Rough score
+- [x] 3. Rough score
 - [ ] 4. Web page
 - [ ] 5. Daily job
 - [ ] 6. Laptop collector
@@ -34,3 +34,10 @@
 - If a real forecast can't be fetched, the run fails. It never falls back to sample data.
 - Replies with the wrong units, missing spots or a far-away location are refused.
 - Sample data carries a mark inside the data itself, which switches on the page's warning.
+
+**Rough score**
+- Size, period and wind multiply together, so one bad part sinks the hour.
+- Swell angle shrinks the wave height instead of the score. That lets a big south swell
+  suit sheltered Manly while being too big for open beaches.
+- Green starts at 60. That is my judgement and has not been compared with real surf.
+- Point breaks score too low in swell that bends around a corner.
