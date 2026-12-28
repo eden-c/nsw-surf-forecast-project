@@ -1,0 +1,236 @@
+# Surf spots from Newcastle to Wollongong, listed north to south.
+#
+# lat, lon      Where the spot is, on or near the sand.
+# faces         The way you look when you stand on the beach and face the sea,
+#               in compass degrees: 90 is east, 135 is south-east, 180 is south.
+# surfline_url  Only the three you gave me. Fill in the others when you know them.
+#               The laptop collector only visits spots that have a URL here.
+# check         Something I am unsure of. Please check it, fix it if needed, then
+#               delete the check line. Spots without one still deserve a glance.
+#
+# Where the numbers come from: positions and directions were measured from CoastSat
+# beach survey lines (Vos and others, https://zenodo.org/records/15614554), averaged
+# over the stretch people surf. Directions are rounded to 5 degrees. A direction is
+# marked for checking when the beach curves by more than 30 degrees along that stretch.
+
+- id: nobbys
+  name: Nobbys Beach
+  region: Newcastle
+  lat: -32.9217
+  lon: 151.7941
+  faces: 135
+  surfline_url:
+  check:
+    direction: The beach curves from 108 to 146. I used the middle.
+
+- id: newcastle-beach
+  name: Newcastle Beach
+  region: Newcastle
+  lat: -32.9305
+  lon: 151.7846
+  faces: 140
+  surfline_url:
+  check:
+    direction: The beach curves from 117 to 151. I used the middle.
+
+- id: bar-beach
+  name: Bar Beach
+  region: Newcastle
+  lat: -32.9420
+  lon: 151.7656
+  faces: 140
+  surfline_url:
+
+- id: merewether
+  name: Merewether
+  region: Newcastle
+  lat: -32.9479
+  lon: 151.7573
+  faces: 125
+  surfline_url:
+  check:
+    direction: The beach curves from 101 to 140, and the best waves break on reef, not sand.
+
+- id: redhead
+  name: Redhead
+  region: Lake Macquarie
+  lat: -33.0156
+  lon: 151.7163
+  faces: 145
+  surfline_url:
+
+- id: catherine-hill-bay
+  name: Catherine Hill Bay
+  region: Lake Macquarie
+  lat: -33.1522
+  lon: 151.6298
+  faces: 110
+  surfline_url:
+  check:
+    position: There are two beaches here. I used the northern one.
+
+- id: soldiers-beach
+  name: Soldiers Beach
+  region: Central Coast
+  lat: -33.2913
+  lon: 151.5630
+  faces: 130
+  surfline_url:
+
+- id: shelly-beach
+  name: Shelly Beach
+  region: Central Coast
+  lat: -33.3709
+  lon: 151.4889
+  faces: 130
+  surfline_url:
+
+- id: north-avoca
+  name: North Avoca
+  region: Central Coast
+  lat: -33.4596
+  lon: 151.4381
+  faces: 125
+  surfline_url:
+
+- id: macmasters
+  name: MacMasters Beach
+  region: Central Coast
+  lat: -33.4984
+  lon: 151.4245
+  faces: 100
+  surfline_url:
+  check:
+    direction: I used the south end, where the point is. The far corner faces nearer 75.
+
+- id: whale-beach
+  name: Whale Beach
+  region: Northern Beaches
+  lat: -33.6103
+  lon: 151.3309
+  faces: 100
+  surfline_url:
+  check:
+    direction: The beach curves from 87 to 125. I used the middle.
+
+- id: avalon
+  name: Avalon
+  region: Northern Beaches
+  lat: -33.6349
+  lon: 151.3319
+  faces: 120
+  surfline_url:
+
+- id: newport
+  name: Newport
+  region: Northern Beaches
+  lat: -33.6538
+  lon: 151.3226
+  faces: 100
+  surfline_url:
+
+- id: narrabeen
+  name: Narrabeen
+  region: Northern Beaches
+  lat: -33.7059
+  lon: 151.3044
+  faces: 120
+  surfline_url: https://www.surfline.com/surf-report/narrabeen/5842041f4e65fad6a7708bfc
+  check:
+    position: Your Surfline link only says "narrabeen". I used the north end. The middle of the beach faces nearer 90.
+
+- id: dee-why
+  name: Dee Why
+  region: Northern Beaches
+  lat: -33.7521
+  lon: 151.2969
+  faces: 110
+  surfline_url:
+  check:
+    direction: This is for the main beach. Dee Why Point, at the south end, faces nearer 65.
+
+- id: curl-curl
+  name: Curl Curl
+  region: Northern Beaches
+  lat: -33.7696
+  lon: 151.2950
+  faces: 125
+  surfline_url: https://www.surfline.com/surf-report/curl-curl/5842041f4e65fad6a7708bfb
+  check:
+    direction: The beach curves from 113 at the south end to 151 at the north end. I used the middle.
+
+- id: freshwater
+  name: Freshwater
+  region: Northern Beaches
+  lat: -33.7807
+  lon: 151.2914
+  faces: 145
+  surfline_url:
+
+- id: manly
+  name: Manly (North Steyne)
+  region: Northern Beaches
+  lat: -33.7916
+  lon: 151.2869
+  faces: 90
+  surfline_url: https://www.surfline.com/surf-report/manly-north-steyne/5d7ac1f48b90df000129e6ca
+
+- id: bondi
+  name: Bondi
+  region: Eastern Suburbs
+  lat: -33.8918
+  lon: 151.2759
+  faces: 140
+  surfline_url:
+  check:
+    direction: The beach curves from 115 at the south end to 165 at the north end. I used the middle.
+
+- id: bronte
+  name: Bronte
+  region: Eastern Suburbs
+  lat: -33.9032
+  lon: 151.2678
+  faces: 110
+  surfline_url:
+
+- id: maroubra
+  name: Maroubra
+  region: Eastern Suburbs
+  lat: -33.9485
+  lon: 151.2563
+  faces: 100
+  surfline_url:
+
+- id: cronulla
+  name: Cronulla
+  region: Sutherland
+  lat: -34.0467
+  lon: 151.1584
+  faces: 125
+  surfline_url:
+  check:
+    position: I used the sand between Elouera and North Cronulla, not the reefs further south.
+
+- id: stanwell-park
+  name: Stanwell Park
+  region: Illawarra
+  lat: -34.2296
+  lon: 150.9896
+  faces: 135
+  surfline_url:
+
+- id: thirroul
+  name: Thirroul
+  region: Illawarra
+  lat: -34.3157
+  lon: 150.9275
+  faces: 120
+  surfline_url:
+
+- id: north-wollongong
+  name: North Wollongong
+  region: Illawarra
+  lat: -34.4141
+  lon: 150.9013
+  faces: 95
+  surfline_url:
