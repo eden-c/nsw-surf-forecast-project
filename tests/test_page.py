@@ -25,8 +25,8 @@ SCREENSHOTS = ROOT / "docs" / "screenshots"
 
 @pytest.fixture(scope="module")
 def site(tmp_path_factory):
-    folder = tmp_path_factory.mktemp("page") / "site"
-    build(folder, "sample", NOW.timestamp())
+    folder = tmp_path_factory.mktemp("page")
+    build(folder / "surf-forecast", "sample", NOW.timestamp())  # GitHub Pages also uses a subfolder
 
     class Quiet(SimpleHTTPRequestHandler):
         def log_message(self, *args):
@@ -34,7 +34,7 @@ def site(tmp_path_factory):
 
     server = ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=str(folder)))
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    yield f"http://127.0.0.1:{server.server_port}/"
+    yield f"http://127.0.0.1:{server.server_port}/surf-forecast/"
     server.shutdown()
 
 

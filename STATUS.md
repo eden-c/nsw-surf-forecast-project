@@ -13,7 +13,7 @@
 - [x] 2. Forecast data
 - [x] 3. Rough score
 - [x] 4. Web page
-- [ ] 5. Daily job
+- [x] 5. Daily job
 - [ ] 6. Laptop collector
 - [ ] 7. Training pipeline
 
@@ -52,3 +52,14 @@
 - Each day shows how many spots are green, and a day with none points to the next that has some.
 - Hours already past and hours in the dark are never offered.
 - Swell shown is the height out at sea, in metres. Wind is in km/h.
+
+**Daily job**
+- It runs at 3:43 am and 11:43 am Sydney time (an hour earlier in winter). A new wave
+  forecast is ready before each run.
+- The second run is there because GitHub's machines share internet addresses, so they can
+  hit the same "Daily API request limit exceeded" that I did. That limit resets in between.
+- It also runs when something is merged to `main`, or when you press "Run workflow".
+- If the forecast can't be fetched, the run fails and the last page stays online. The page
+  warns people once its forecast is more than 36 hours old.
+- I added a second small workflow that runs the tests on pull requests, so changes to
+  `spots.yaml` get checked too.

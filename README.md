@@ -33,6 +33,7 @@ The tests never touch the internet. Add `SAVE_SCREENSHOTS=1` to refresh `docs/sc
 | `suburbs.yaml` | Suburbs for people who don't share their location. |
 | `surf/` | Fetches the forecast, scores it and builds the page. |
 | `web/` | The page itself: plain HTML, CSS and JavaScript. |
+| `.github/workflows/` | The daily refresh, and the tests on pull requests. |
 
 ## How the rough estimate works
 
