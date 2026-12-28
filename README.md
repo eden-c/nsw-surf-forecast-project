@@ -33,7 +33,38 @@ The tests never touch the internet. Add `SAVE_SCREENSHOTS=1` to refresh `docs/sc
 | `suburbs.yaml` | Suburbs for people who don't share their location. |
 | `surf/` | Fetches the forecast, scores it and builds the page. |
 | `web/` | The page itself: plain HTML, CSS and JavaScript. |
+| `collector/` | Collects Surfline ratings on your laptop. |
 | `.github/workflows/` | The daily refresh, and the tests on pull requests. |
+
+## Collecting Surfline ratings
+
+This runs on your own laptop, never on GitHub. Set it up once:
+
+    pip install -e ".[collector]"
+    playwright install chromium
+
+**By hand.** Open a spot's page in Chrome or Edge and choose Save page as > "Webpage, Single
+File". Within 12 hours, run:
+
+    python -m collector import ~/Downloads/Narrabeen.mhtml
+
+**With the collector.** Surfline's terms are reported to ban automated access, and this is
+automated access, so read them first and decide for yourself.
+
+    python -m collector login      # once, to log in yourself in the window that opens
+    python -m collector collect    # once a day
+
+It opens each spot that has a Surfline address in `spots.yaml`, one at a time, 30 seconds
+apart. If Surfline blocks it, it stops and tells you.
+
+Both ways save the Open-Meteo forecast alongside the ratings.
+
+**The page reader is untested.** It was written without seeing a real page, so compare what it
+prints with the page. The top of `collector/reader.py` says how to fix it. Pages are kept, so
+`python -m collector reread` can read them all again afterwards.
+
+Everything stays in the `private` folder, which git ignores. Don't share that folder: it holds
+your Surfline login.
 
 ## How the rough estimate works
 

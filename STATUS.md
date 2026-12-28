@@ -14,7 +14,7 @@
 - [x] 3. Rough score
 - [x] 4. Web page
 - [x] 5. Daily job
-- [ ] 6. Laptop collector
+- [x] 6. Laptop collector (written, never run)
 - [ ] 7. Training pipeline
 
 ## Decisions I made
@@ -63,3 +63,17 @@
   warns people once its forecast is more than 36 hours old.
 - I added a second small workflow that runs the tests on pull requests, so changes to
   `spots.yaml` get checked too.
+
+**Laptop collector**
+- Every page is saved first, then read from the saved copy with the network off. Once the
+  reader is fixed against a real page, `reread` goes back over everything, so pages
+  collected before then aren't wasted.
+- The reader goes by the words on the page, because I couldn't see its code. Its ratings are
+  stored as unverified, and training refuses them until you mark the reader as verified.
+- It waits 30 seconds between pages and never retries. An error, a redirect, a CAPTCHA or a
+  page it can't read ends the run.
+- It fetches the forecast before opening the browser, so Surfline isn't visited for nothing.
+- An imported page is only paired with a forecast from within 12 hours of saving it. A later
+  forecast would know things Surfline didn't at the time.
+- Height and wind are stored as worded on the page. Training doesn't use them, because the
+  web page won't have them.
