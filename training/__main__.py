@@ -32,11 +32,16 @@ MODELS = {
 }
 
 
+def train(name: str, x: np.ndarray, green: np.ndarray):
+    """Fit one model. A column with no values at all becomes zeros, because scikit-learn 1.9 crashes on one."""
+    return MODELS[name]().fit(np.where(np.isnan(x).all(axis=0), 0, x), green)
+
+
 def compare(data: Data, learn: np.ndarray, test: np.ndarray) -> dict[str, tuple[float, float, int]]:
     """Precision, recall and the number of slots called green, for each way of deciding."""
     calls = {"rough estimate": data.x[test, FEATURES.index("rough_score")] >= GREEN_AT}
-    for name, make in MODELS.items():
-        calls[name] = make().fit(data.x[learn], data.green[learn]).predict(data.x[test])
+    for name in MODELS:
+        calls[name] = train(name, data.x[learn], data.green[learn]).predict(data.x[test])
     truth = data.green[test]
     return {
         name: (precision_score(truth, said, zero_division=np.nan), recall_score(truth, said), int(said.sum()))
@@ -67,8 +72,7 @@ def save(data: Data, name: str, path: Path = SAVED) -> None:
         raise ValueError("A model trained on synthetic data is never saved.")
     path.parent.mkdir(exist_ok=True)
     dates = [str(d) for d in np.unique(data.collected)]
-    model = MODELS[name]().fit(data.x, data.green)
-    joblib.dump({"model": model, "features": FEATURES, "green_means": GREEN, "collected": dates}, path)
+    joblib.dump({"model": train(name, data.x, data.green), "features": FEATURES, "green_means": GREEN, "collected": dates}, path)
     print(f"\nSaved {name}, trained on all {len(dates)} dates, in {path}")
 
 

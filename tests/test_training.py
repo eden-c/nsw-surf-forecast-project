@@ -154,6 +154,15 @@ def test_both_models_learn_something(data):
         assert results[name][0] > results["baseline"][0] + 0.2, name
 
 
+def test_a_variable_that_never_came_back_is_harmless(data):
+    learn, test = split(data)
+    x = data.x.copy()
+    x[:, FEATURES.index("sea_level")] = np.nan
+    x[learn, FEATURES.index("wind_gusts")] = np.nan  # this one only turns up later
+    results = cli.compare(replace(data, x=x), learn, test)
+    assert results["boosting"][0] > results["baseline"][0] + 0.2
+
+
 # --- Never saving a model from synthetic data -------------------------------------------
 
 
