@@ -31,6 +31,7 @@ const shortDate = (date) => dateWords(date, { day: "numeric", month: "short" });
 const inSentence = (date) => (date === sydneyDate(now()) ? "today" : `on ${dateWords(date, { weekday: "short" })} ${shortDate(date)}`);
 const count = (n, thing) => `${n} ${thing}${n === 1 ? "" : "s"}`;
 const compass = (degrees) => COMPASS[Math.round(degrees / 22.5) % 16];
+const outOf100 = (score) => `${score} out of 100${forecast.sample ? " (sample)" : ""}`;
 const distanceWords = (km) => (km < 10 ? `${km.toFixed(1)} km` : `${Math.round(km).toLocaleString("en-AU")} km`);
 
 function kmBetween(a, b) {
@@ -92,9 +93,9 @@ function card(spot) {
       "dl",
       "",
       fact("Swell", `${height.toFixed(1)} m at ${period} s from the ${compass(swellFrom)}`),
-      fact("Wind", `${speed} km/h ${compass(windFrom)}, ${effect}` + (best.gusts === null ? "" : `, gusts ${best.gusts}`)),
+      fact("Wind", `${speed} km/h ${compass(windFrom)}, ${effect}` + (best.gusts === null ? "" : `, gusts\u00a0${best.gusts}`)),
     ),
-    element("p", "estimate", `Rough estimate: ${best.score} out of 100${forecast.sample ? " (sample)" : ""}`),
+    element("p", "estimate", `Rough estimate: ${outOf100(best.score)}`),
   );
 }
 
@@ -138,9 +139,15 @@ function draw() {
     say("summary", `${count(spots.length, "green spot")} ${inSentence(day)}`);
     say("hint", place ? "Closest first, in a straight line." : "Listed north to south. Share your location to see the closest first.");
   } else {
-    const next = days.find((d) => d > day && greenSpots(d).length);
+    const { best } = forecast.days.find((d) => d.date === day);
+    const later = days.filter((d) => d > day);
+    const next = later.find((d) => greenSpots(d).length);
+    const hints = [];
+    if (best.time + HOUR > now()) hints.push(`The best hour is ${clock(best.time)} at ${best.name}, scoring ${outOf100(best.score)}.`);
+    if (next) hints.push(`The next green day is ${dateWords(next, { weekday: "long" })} ${shortDate(next)}, with ${count(greenSpots(next).length, "spot")}.`);
+    else if (later.length) hints.push("No later day has a green spot.");
     say("summary", `No green spots ${inSentence(day)}`);
-    say("hint", next ? `The next green day is ${dateWords(next, { weekday: "long" })} ${shortDate(next)}, with ${count(greenSpots(next).length, "spot")}.` : "");
+    say("hint", hints.join(" "));
   }
   $("spots").replaceChildren(...spots.map(card));
   const gaps = forecast.spots.filter((s) => !(day in s.green)).map((s) => s.name);

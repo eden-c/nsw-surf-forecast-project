@@ -94,7 +94,7 @@ It is a set of rules of thumb in `surf/score.py`. It is not Surfline's rating.
 | Part | Full marks | No marks |
 | --- | --- | --- |
 | Size at the beach | 1.4 to 2.2 m | under 0.4 m, or over 5 m |
-| Swell period | 11 seconds or more | 5 seconds or less |
+| Swell period | 9.5 seconds or more | 5 seconds or less |
 | Wind | light, or off the land up to 30 km/h | 40 km/h or more off the sea |
 
 - **Swell angle** works through size. Swell coming straight at the beach keeps its full
@@ -102,4 +102,8 @@ It is a set of rules of thumb in `surf/score.py`. It is not Surfline's rating.
 - **Two swells** at once are combined into one height and one period.
 - **Wind along the beach** counts half as much as wind off the sea.
 - **Tide, sandbars, reefs and headlands** are ignored.
-- **Periods** are averages, so they read a second or so shorter than on most surf sites.
+- **Periods** are averages, because that is what Open-Meteo gives. Surf sites show the peak
+  period, which reads about 2 seconds longer. So 6.5, 8.2 and 9.5 seconds here match about
+  8, 10 and 12 there.
+- **Waves are read 14 km out to sea, and wind 5 km out.** On the coast itself, the wave model's
+  squares are partly sheltered and wind slowed by the land reads too light.

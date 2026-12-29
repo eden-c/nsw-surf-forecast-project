@@ -57,8 +57,9 @@ def build(out: Path, source: str, now: float | None = None) -> dict:
 
 
 def page_data(spots: list[Spot], hours_by_spot: dict[str, list[dict]], made_at: int) -> dict:
-    """Everything the page needs. Only green hours are kept, because only those are shown."""
+    """Everything the page needs: the green hours at each spot, and the best hour of each day."""
     last_start: dict[date, int] = {}
+    best: dict[date, dict] = {}  # each day's top hour anywhere, to show when nothing is green
     listed = []
     for spot in spots:
         by_day: dict[date, list[dict]] = {}
@@ -72,12 +73,15 @@ def page_data(spots: list[Spot], hours_by_spot: dict[str, list[dict]], made_at: 
             if not light or len(rated) < ENOUGH * len(light):
                 continue  # the page says there is no forecast here that day
             last_start[day] = max(last_start.get(day, 0), light[-1]["time"])
+            for hour, rating in rated:
+                if day not in best or rating.score > best[day]["score"]:
+                    best[day] = {"name": spot.name, "time": hour["time"], "score": rating.score}
             green[day.isoformat()] = [_slot(h, rating) for h, rating in rated if rating.green]
         listed.append({"name": spot.name, "region": spot.region, "lat": spot.lat, "lon": spot.lon, "green": green})
     suburbs = yaml.safe_load((ROOT / "suburbs.yaml").read_text(encoding="utf-8"))
     return {
         "made_at": made_at,
-        "days": [{"date": day.isoformat(), "last_start": last_start[day]} for day in sorted(last_start)],
+        "days": [{"date": day.isoformat(), "last_start": last_start[day], "best": best[day]} for day in sorted(last_start)],
         "spots": listed,
         "suburbs": suburbs,
     }

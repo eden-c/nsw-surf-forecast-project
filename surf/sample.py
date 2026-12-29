@@ -16,16 +16,16 @@ WAVE_DAYS = 10  # like the real wave model, which stops before the wind does
 # One line per day, then it repeats: main swell (m, s, degrees it comes from), north-east
 # swell (m, s), and the kind of wind. Chosen to give a mix of green and not green.
 PATTERN = [
-    (1.1, 9, 180, 0.4, 7, "sea breeze"),
-    (1.2, 10, 175, 0.4, 7, "sea breeze"),
-    (0.9, 9, 150, 0.8, 8, "northerly"),
-    (0.6, 8, 160, 0.9, 7, "southerly"),
-    (2.6, 9, 185, 0.5, 6, "southerly"),
-    (2.9, 12, 175, 0.4, 7, "offshore"),
-    (1.7, 12, 170, 0.4, 7, "offshore"),
-    (1.1, 10, 165, 0.5, 7, "sea breeze"),
-    (0.4, 8, 150, 0.3, 6, "sea breeze"),
-    (1.0, 11, 120, 0.4, 7, "sea breeze"),
+    (1.1, 8, 180, 0.4, 6.5, "sea breeze"),
+    (1.2, 9, 175, 0.4, 6.5, "sea breeze"),
+    (0.9, 8, 150, 0.8, 7.5, "northerly"),
+    (0.6, 7, 160, 0.9, 6.5, "southerly"),
+    (2.6, 8, 185, 0.5, 5.5, "southerly"),
+    (2.9, 10, 175, 0.4, 6.5, "offshore"),
+    (1.7, 10, 170, 0.4, 6.5, "offshore"),
+    (1.1, 9, 165, 0.5, 6.5, "sea breeze"),
+    (0.4, 7, 150, 0.3, 5.5, "sea breeze"),
+    (1.0, 9.5, 120, 0.4, 6.5, "sea breeze"),
 ]
 
 
@@ -43,8 +43,8 @@ def _block(source: Source, spot: Spot, start: date, make) -> dict:
     rows = [make(spot, i) for i in range(len(times))]
     return {
         "sample_data": True,
-        "latitude": round(spot.lat, 2),
-        "longitude": round(spot.lon + 0.04, 2),
+        "latitude": round(source.place(spot)[0], 2),
+        "longitude": round(source.place(spot)[1], 2),
         "generationtime_ms": 0.0,
         "utc_offset_seconds": int(midnight.utcoffset() / timedelta(seconds=1)),
         "timezone": SYDNEY.key,

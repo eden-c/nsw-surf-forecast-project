@@ -1,14 +1,14 @@
 # Status
 
-> **The forecast is sample data for now.** I couldn't read a real one from this session. Its
-> network settings block `marine-api.open-meteo.com` (waves), and `api.open-meteo.com` (wind)
-> answered "Daily API request limit exceeded". The page shows a yellow warning while it has
-> sample data. The daily job on GitHub only ever uses the real forecast.
+> **The forecast is real.** On 29 December 2026 Open-Meteo gave 9 days of waves and 16 of wind,
+> so the page covers 9 days. **None of them has a green spot.** It's a small week with one windy
+> south swell. The best hour is 8 am on Saturday 2 January at Catherine Hill Bay, which scores
+> 57. Green needs 60.
 
 > **Not on GitHub yet.** No repository was attached to this session, so nothing is pushed and
 > there is no pull request. Everything is committed on the branch `claude/surf-forecast`.
 
-All seven stages are built. All 160 tests pass on Python 3.11, 3.13 and 3.14.
+All seven stages are built. All 165 tests pass on Python 3.11, 3.13 and 3.14.
 
 ## Your next steps
 
@@ -61,19 +61,19 @@ All seven stages are built. All 160 tests pass on Python 3.11, 3.13 and 3.14.
 
 ## What works
 
+- **The real forecast**, from Open-Meteo to the finished page.
 - **The page.** Location button, suburb list if location is refused, day picker, and green
-  spots by distance with best time, swell and wind. Tested in Chrome at phone width, with
-  pictures in `docs/screenshots`.
-- **The forecast code.** It copes with gaps, retries short outages, refuses bad data, and
-  leaves the last good page alone when something fails.
+  spots by distance with best time, swell and wind. Tested in Chrome at phone width. In
+  `docs/screenshots`, pictures 1 to 7 use labelled sample data so there is something green to
+  show. Picture 8 is the real forecast.
+- **The forecast code's safety checks.** It copes with gaps, retries short outages, refuses bad
+  data, and leaves the last good page alone when something fails.
 - **The daily job's steps**, run here in a clean copy.
 - **Importing, storing and re-reading saved pages**, using a page I made up.
 - **Training**, using invented ratings. No model was saved.
 
 ## What is untested
 
-- **A real forecast.** The code follows Open-Meteo's published source code, but it has never
-  read a real reply. I expect about 10 days of waves. Each run prints how many really came.
 - **The jobs on GitHub.** They pass a workflow checker but have never run there.
 - **The Surfline page reader.** It was written without seeing a real page.
 - **The collector.** I never ran it. The browser window and your saved login are untried.
@@ -93,7 +93,12 @@ All seven stages are built. All 160 tests pass on Python 3.11, 3.13 and 3.14.
 
 **Forecast data**
 - Each run asks for 16 days, the most Open-Meteo allows, then counts how many really came
-  back. Its wave model runs about 10 days, so expect about 10 on the page.
+  back. Waves stop first, so expect 9 days on the page.
+- Waves are read 14 km out to sea. The wave model works in 8 km squares, and those on the coast
+  are partly sheltered. Manly's was inside Sydney Harbour.
+- Wind is read over the water, 5 km out. Open-Meteo prefers land by default, and that made a
+  40 km/h southerly on 1 January look like 20. The page would have called 16 blown-out beaches
+  green that day.
 - One request covers all 25 spots, so a run uses roughly 60 of the 10,000 free calls a day.
 - If a real forecast can't be fetched, the run fails. It never falls back to sample data.
 - Replies with the wrong units, missing spots or a far-away location are refused.
@@ -103,7 +108,11 @@ All seven stages are built. All 160 tests pass on Python 3.11, 3.13 and 3.14.
 - Size, period and wind multiply together, so one bad part sinks the hour.
 - Swell angle shrinks the wave height instead of the score. That lets a big south swell
   suit sheltered Manly while being too big for open beaches.
-- Green starts at 60. That is my judgement and has not been compared with real surf.
+- Open-Meteo gives average periods, not the longer peak periods surf sites show. I compared 92
+  days of its averages with the peaks from three other wave models, then converted the marks.
+- Green starts at 60. That is my judgement and has not been compared with real surf. Over the 92
+  days to 29 December, each of seven beaches from Merewether to North Wollongong would have been
+  green on 17% to 41% of days, mostly in the mornings.
 - Point breaks score too low in swell that bends around a corner.
 
 **Web page**
@@ -113,9 +122,10 @@ All seven stages are built. All 160 tests pass on Python 3.11, 3.13 and 3.14.
   useful straight away.
 - Distances are straight lines. Broken Bay makes Whale Beach look close to MacMasters
   Beach when the drive is well over an hour.
-- Each day shows how many spots are green, and a day with none points to the next that has some.
+- Each day shows how many spots are green. A day with none names its best hour and points to the
+  next day that has some.
 - Hours already past and hours in the dark are never offered.
-- Swell shown is the height out at sea, in metres. Wind is in km/h.
+- Swell shown is the height out at sea, in metres. Wind is in km/h, over the water.
 
 **Daily job**
 - It runs at 3:43 am and 11:43 am Sydney time (an hour earlier in winter). A new wave

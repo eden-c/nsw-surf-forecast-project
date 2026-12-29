@@ -151,7 +151,7 @@ def test_picking_a_day_changes_the_list_and_matches_its_count(open_page):
         assert page.locator("#days [aria-pressed=true]").count() == 1
         assert page.locator(".spot").count() == int(button.locator(".count").text_content().split()[0])
     page.locator("#days button", has_text="2 Jan").tap()
-    expect(page.locator("#summary")).to_have_text("6 green spots on Sat 2 Jan")
+    expect(page.locator("#summary")).to_have_text("5 green spots on Sat 2 Jan")
     shoot(page, "4-another-day")
 
 
@@ -159,9 +159,26 @@ def test_a_day_with_no_green_spots_points_to_the_next_one(open_page):
     page = open_page(location=NEAR_CURL_CURL)
     page.locator("#days button", has_text="31 Dec").tap()
     expect(page.locator("#summary")).to_have_text("No green spots on Thu 31 Dec")
-    expect(page.locator("#hint")).to_have_text("The next green day is Saturday 2 Jan, with 6 spots.")
+    expect(page.locator("#hint")).to_have_text(re.compile(r"^The best hour is \d+ [ap]m at [A-Z].+, scoring [1-5]?\d out of 100 \(sample\)\. The next green day is Saturday 2 Jan, with 5 spots\.$"))
     assert page.locator(".spot").count() == 0
     shoot(page, "5-no-green-spots")
+
+
+def test_a_flat_forecast_still_names_the_best_hour_of_each_day(open_page):
+    def flatten(data):
+        for spot in data["spots"]:
+            spot["green"] = dict.fromkeys(spot["green"], [])
+        for day in data["days"]:
+            day["best"].update(name="Bondi", score=57)
+
+    page = open_page(change=flatten)
+    expect(page.locator("#summary")).to_have_text("No green spots today")
+    expect(page.locator("#hint")).to_have_text(re.compile(r"^The best hour is \d+ am at Bondi, scoring 57 out of 100 \(sample\)\. No later day has a green spot\.$"))
+    page.locator("#days button").last.tap()
+    expect(page.locator("#hint")).to_have_text(re.compile(r"^The best hour is \d+ [ap]m at Bondi, scoring 57 out of 100 \(sample\)\.$"))
+    evening = open_page(change=flatten, now=NOW.replace(hour=17))
+    expect(evening.locator("#summary")).to_have_text("No green spots today")
+    expect(evening.locator("#hint")).to_have_text("No later day has a green spot.")
 
 
 def test_hours_that_have_passed_are_not_offered(open_page):

@@ -65,6 +65,15 @@ def test_one_request_asks_for_everything_in_unix_time(api):
     assert query["latitude"][0].split(",") == [str(s.lat) for s in SPOTS]
 
 
+def test_waves_and_wind_are_read_over_open_water_not_land(api):
+    api.replies += [(200, sample_waves(SPOTS, START)), (200, sample_wind(SPOTS, START))]
+    download(api.waves, SPOTS)
+    download(replace(WIND, url=api.waves.url), SPOTS)
+    for query, east in zip(api.requests, (0.15, 0.05), strict=True):
+        assert query["cell_selection"] == ["sea"]
+        assert [float(lon) for lon in query["longitude"][0].split(",")] == pytest.approx([s.lon + east for s in SPOTS])
+
+
 def test_a_single_spot_comes_back_without_a_list(api):
     api.replies.append((200, sample_waves(SPOTS[:1], START)[0]))
     assert len(download(api.waves, SPOTS[:1])) == 1

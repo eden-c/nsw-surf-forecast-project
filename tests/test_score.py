@@ -30,6 +30,9 @@ def hour(height=1.5, period=10, direction=150, wind=8, wind_from=WESTERLY, secon
         ("light onshore wind is fine", CURL_CURL, hour(wind=6, wind_from=110), True),
         ("nearly flat", CURL_CURL, hour(height=0.5), False),
         ("short, weak wind swell", CURL_CURL, hour(period=6), False),
+        # Periods are averages: 7.3 seconds here is about 9 on a surf site.
+        ("ordinary swell on a clean morning", CURL_CURL, hour(height=1.6, period=7.3), True),
+        ("small summer wind swell on a clean morning", CURL_CURL, hour(height=0.9, period=5.5, direction=70), False),
         ("huge swell on an open beach", CURL_CURL, hour(height=4.5, period=13), False),
         ("small south swell misses a beach facing east", MANLY, hour(height=1.1, direction=175), False),
         ("big south swell suits a beach facing east", MANLY, hour(height=3.2, period=12, direction=170), True),

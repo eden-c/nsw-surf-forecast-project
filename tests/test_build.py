@@ -51,6 +51,21 @@ def test_every_listed_hour_is_green_and_in_daylight(tmp_path):
     assert checked > 100
 
 
+def test_each_day_names_its_best_hour(tmp_path):
+    data = build(tmp_path / "site", "sample", NOW)
+    kinds = set()
+    for day in data["days"]:
+        green = {(s["name"], h["time"]): h["score"] for s in data["spots"] for h in s["green"][day["date"]]}
+        best = day["best"]
+        if green:
+            assert best["score"] == max(green.values()) == green[best["name"], best["time"]]
+        else:
+            assert 0 < best["score"] < GREEN_AT
+        assert sydney(best["time"]).date().isoformat() == day["date"]
+        kinds.add(bool(green))
+    assert kinds == {True, False}, "the sample should have both green and poor days"
+
+
 def test_a_spot_without_data_is_left_out_for_that_day_not_called_flat(tmp_path, monkeypatch):
     def lose_newport(waves, wind):
         hourly = waves[[s.id for s in SPOTS].index("newport")]["hourly"]

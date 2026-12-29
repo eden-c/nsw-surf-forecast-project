@@ -4,8 +4,15 @@ Things worth knowing about the API:
 
 - Times are asked for as Unix seconds and converted to Sydney time here. Open-Meteo's own
   local times ignore daylight saving changes that fall inside the forecast.
-- The wave model runs about 10 days, wind about 16. The API pads the rest with nulls, so
-  the number of days that really came back is counted, never assumed.
+- The wave model stops after 9 or 10 days, wind after 16. The API pads the rest with nulls,
+  so the number of days that really came back is counted, never assumed.
+- Waves are asked for 14 km out to sea. The wave model works in 8 km squares, and those on
+  the coast are partly sheltered. Manly's is centred on Mosman, inside Sydney Harbour. Over
+  one month, average swell ran from 0.71 to 1.15 m depending on which square a beach fell in.
+  From 14 km out it was 1.09 to 1.25 m, and the score allows for each beach's angle itself.
+- Wind is asked for over the water, 5 km out. Open-Meteo prefers land by default, where hills
+  and houses slow the wind: a 40 km/h southerly at sea can read 20 on land. Further out would
+  miss the light wind off the land at dawn.
 - A variable with nothing for a place comes back with the unit "undefined".
 """
 
@@ -28,6 +35,10 @@ class Source:
     name: str
     url: str
     units: dict[str, str]  # each variable we ask for, and the unit we expect back
+    east: float  # how many degrees east of the beach to ask about
+
+    def place(self, spot: Spot) -> tuple[float, float]:
+        return spot.lat, round(spot.lon + self.east, 4)
 
 
 WAVES = Source(
@@ -48,11 +59,13 @@ WAVES = Source(
         "secondary_swell_wave_direction": "°",
         "sea_level_height_msl": "m",
     },
+    east=0.15,  # 14 km. On this coast, east is always out to sea.
 )
 WIND = Source(
     "wind",
     "https://api.open-meteo.com/v1/forecast",
     {"wind_speed_10m": "km/h", "wind_direction_10m": "°", "wind_gusts_10m": "km/h"},
+    east=0.05,  # 5 km
 )
 VARIABLES = (*WAVES.units, *WIND.units)
 
@@ -63,9 +76,11 @@ class ForecastUnavailable(RuntimeError):
 
 def download(source: Source, spots: list[Spot], get=requests.get, sleep=time.sleep) -> list[dict]:
     """One request for every spot. Returns one block per spot, in the same order."""
+    places = [source.place(s) for s in spots]
     params = {
-        "latitude": ",".join(str(s.lat) for s in spots),
-        "longitude": ",".join(str(s.lon) for s in spots),
+        "latitude": ",".join(str(lat) for lat, _ in places),
+        "longitude": ",".join(str(lon) for _, lon in places),
+        "cell_selection": "sea",
         "hourly": ",".join(source.units),
         "timeformat": "unixtime",
         "timezone": SYDNEY.key,
@@ -126,10 +141,11 @@ def tidy(spots: list[Spot], waves: list[dict], wind: list[dict]) -> dict[str, li
 
 def _read_block(source: Source, spot: Spot, block: dict):
     where = f"{source.name} for {spot.name}"
+    lat, lon = source.place(spot)
     try:
         hourly, units = block["hourly"], block["hourly_units"]
         times = hourly["time"]
-        far_away = max(abs(block["latitude"] - spot.lat), abs(block["longitude"] - spot.lon)) > 0.5
+        far_away = max(abs(block["latitude"] - lat), abs(block["longitude"] - lon)) > 0.5
         columns = {name: hourly[name] for name in source.units}
         got_units = {name: units[name] for name in source.units}
     except (KeyError, TypeError) as error:
