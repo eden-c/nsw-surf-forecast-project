@@ -3,6 +3,8 @@
 A mobile web page that lists surf spots near you, from Newcastle to Wollongong,
 that look good on the day you pick.
 
+**The page:** https://eden-c.github.io/nsw-surf-forecast-project/ (once GitHub Pages is on)
+
 See `STATUS.md` for what works, what is untested and what to do next.
 
 ![The page on a phone, with sample data](docs/screenshots/2-closest-first.png)

@@ -5,35 +5,34 @@
 > south swell. The best hour is 8 am on Saturday 2 January at Catherine Hill Bay, which scores
 > 57. Green needs 60.
 
-> **Not on GitHub yet.** No repository was attached to this session, so nothing is pushed and
-> there is no pull request. Everything is committed on the branch `claude/surf-forecast`.
-
-All seven stages are built. All 165 tests pass on Python 3.11, 3.13 and 3.14.
+All seven stages are built and on the `main` branch. All 165 tests pass on Python 3.11, 3.13
+and 3.14.
 
 ## Your next steps
 
-1. **Create the repository.** Use the form in the Claude session. Name it `surf-forecast` and
-   make it public, because GitHub Pages is only free for public repositories. I can then push
-   everything and open the pull request.
-2. **Turn on GitHub Pages before you merge.** In the repository, go to Settings > Pages >
-   Build and deployment > Source, and pick **GitHub Actions**.
-3. **Merge the pull request** from `claude/surf-forecast` into `main`.
-4. **Check the first run.** Merging starts "Daily forecast" in the Actions tab. When it
-   finishes, open `https://YOUR-NAME.github.io/surf-forecast/` on your phone and tap "Use my
-   location". If it failed with "Daily API request limit exceeded", press Run workflow after
-   11 am Sydney time, when the limit resets (10 am in winter).
-5. **Check the spots.** 11 of them have a `check` note in `spots.yaml`. Add any Surfline
+1. **Turn on GitHub Pages.** Open the
+   [Pages settings](https://github.com/eden-c/nsw-surf-forecast-project/settings/pages) and set
+   Build and deployment > Source to **GitHub Actions**. Until then, every "Daily forecast" run
+   fails at its last step.
+2. **Put the page online.** Open
+   [Daily forecast](https://github.com/eden-c/nsw-surf-forecast-project/actions/workflows/daily.yml)
+   and press Run workflow. After that it runs by itself twice a day. If it fails with "Daily API
+   request limit exceeded", try again after 11 am Sydney time, when the limit resets (10 am in
+   winter).
+3. **Open the page** on your phone and tap "Use my location":
+   https://eden-c.github.io/nsw-surf-forecast-project/
+4. **Check the spots.** 11 of them have a `check` note in `spots.yaml`. Add any Surfline
    addresses you know, too. Only three spots have one, and the collector skips the rest.
-6. **Set up your laptop.** You need Python 3.11 or newer.
+5. **Set up your laptop.** You need Python 3.11 or newer.
 
-       git clone https://github.com/YOUR-NAME/surf-forecast.git
-       cd surf-forecast
+       git clone https://github.com/eden-c/nsw-surf-forecast-project.git
+       cd nsw-surf-forecast-project
        python3 -m venv .venv            # Windows: py -m venv .venv
        source .venv/bin/activate        # Windows: .venv\Scripts\activate
        pip install -e ".[collector,training]"
        playwright install chromium
 
-7. **Try the page reader on a real page.** Open a spot on Surfline in Chrome and choose Save
+6. **Try the page reader on a real page.** Open a spot on Surfline in Chrome and choose Save
    page as > "Webpage, Single File". Then run this and compare what it prints with the page:
 
        python -m collector import ~/Downloads/NAME-OF-FILE.mhtml
@@ -42,7 +41,7 @@ All seven stages are built. All 165 tests pass on Python 3.11, 3.13 and 3.14.
    `collector/reader.py`. When it's right, set `VERIFIED = True` in `collector/reader.py` and
    run `python -m collector reread`. Keep the saved page out of the public repository, because
    it may contain your account details.
-8. **Collect ratings once a day.** Either save pages by hand and import them within 12 hours,
+7. **Collect ratings once a day.** Either save pages by hand and import them within 12 hours,
    or use the collector:
 
        python -m collector login        # once, to log in yourself
@@ -52,7 +51,7 @@ All seven stages are built. All 165 tests pass on Python 3.11, 3.13 and 3.14.
    spider, scraper or other automated means" of access. I only have that from
    [another project](https://github.com/bengro/surfline-mcp), because I didn't open Surfline's
    site. Importing pages you saved by hand involves no automation.
-9. **Train a model** once you have ratings from at least 8 dates, and ideally 30 or more:
+8. **Train a model** once you have ratings from at least 8 dates, and ideally 30 or more:
 
        python -m training
 
@@ -132,7 +131,7 @@ All seven stages are built. All 165 tests pass on Python 3.11, 3.13 and 3.14.
   forecast is ready before each run.
 - The second run is there because GitHub's machines share internet addresses, so they can
   hit the same "Daily API request limit exceeded" that I did. That limit resets in between.
-- It also runs when something is merged to `main`, or when you press "Run workflow".
+- It also runs when something is pushed to `main`, or when you press "Run workflow".
 - If the forecast can't be fetched, the run fails and the last page stays online. The page
   warns people once its forecast is more than 36 hours old.
 - GitHub pauses scheduled jobs in a public repository after 60 days without a commit. If that
