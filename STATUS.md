@@ -67,13 +67,15 @@ and 3.14.
   show. Picture 8 is the real forecast.
 - **The forecast code's safety checks.** It copes with gaps, retries short outages, refuses bad
   data, and leaves the last good page alone when something fails.
-- **The daily job's steps**, run here in a clean copy.
+- **The tests and the daily build, on GitHub.** The first run read the real forecast there and
+  built the page.
 - **Importing, storing and re-reading saved pages**, using a page I made up.
 - **Training**, using invented ratings. No model was saved.
 
 ## What is untested
 
-- **The jobs on GitHub.** They pass a workflow checker but have never run there.
+- **Publishing the page.** The first run couldn't, because GitHub Pages was off. The twice-daily
+  schedule hasn't started a run yet either.
 - **The Surfline page reader.** It was written without seeing a real page.
 - **The collector.** I never ran it. The browser window and your saved login are untried.
 - **Training on real ratings.**
