@@ -1,16 +1,9 @@
-# Python
-__pycache__/
-*.egg-info/
-.venv/
-.pytest_cache/
+# surfline-mcp, with your Surfline login in its .env file. Never commit this folder.
+/surfline-mcp/
 
-# Built site (made fresh by the daily job)
-/_site/
-
-# Laptop collector: your login, saved pages and collected ratings stay on the laptop.
+# Surfline's forecasts. They stay on your laptop.
 /private/
 
-# Trained models stay out of git until you decide to publish one.
-/models/
-
+node_modules/
+.env
 .DS_Store

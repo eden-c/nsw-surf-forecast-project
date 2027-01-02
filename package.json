@@ -1,0 +1,18 @@
+{
+  "name": "nsw-surf",
+  "private": true,
+  "description": "Green surf spots near you, using Surfline's ratings through your own account",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "setup": "node setup.js",
+    "start": "node start.js",
+    "phone": "node start.js --phone",
+    "test": "node --test \"test/*.test.js\""
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}

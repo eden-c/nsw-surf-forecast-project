@@ -3,21 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <!-- Only this site's own files can load, so your location has nowhere else to go. -->
+  <!-- Only this page's own files can load, so your location has nowhere else to go. -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
-  <meta name="description" content="Surf spots from Newcastle to Wollongong that look good on the day you pick, closest first.">
   <title>Green surf spots near you</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
   <script src="app.js" defer></script>
 </head>
 <body>
-  <p id="sample" class="alert" hidden><strong>Sample data.</strong> These numbers are made up. Don't plan a surf with them.</p>
-  <p id="stale" class="alert" hidden></p>
+  <p id="sample" class="alert" hidden><strong>Sample data.</strong> These ratings are made up. They are not Surfline's.</p>
+  <p id="alert" class="alert" role="alert" hidden></p>
 
   <header>
     <h1>Green surf spots</h1>
-    <p>Newcastle to Wollongong. Green is a <strong>rough estimate</strong>, not Surfline's rating.</p>
+    <p id="meaning">Newcastle to Wollongong</p>
   </header>
 
   <section id="place" aria-label="Where to measure from" hidden>
@@ -32,6 +31,7 @@
   </section>
 
   <main>
+    <p id="progress" role="status" hidden></p>
     <div id="days" role="group" aria-label="Day" hidden></div>
     <h2 id="summary" role="status">Loading the forecast…</h2>
     <p id="hint" hidden></p>
@@ -41,20 +41,15 @@
   </main>
 
   <footer>
-    <p id="credit"><a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a>, used under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. This page turns its hourly numbers into scores. <span id="made"></span></p>
+    <p id="source" hidden>Ratings, surf and wind are Surfline's, through your own account. Keep this page to yourself, because Surfline doesn't allow its forecasts to be shared.</p>
+    <p id="made" hidden></p>
     <details>
-      <summary>How the rough estimate works</summary>
-      <p>Each daylight hour is scored from 0 to 100 on swell size, swell period, the angle the swell arrives at, and the wind. Green is 60 or more.</p>
-      <p>It ignores tide, sandbars, reefs, rips and headlands. Check conditions yourself before you paddle out.</p>
-      <p>Swell is the height 14 km out at sea, not the size of the breaking wave. Its seconds are an average, so they read about 2 lower than on most surf sites.</p>
-      <p>Wind is for open water 5 km out, so it reads stronger than in most weather apps.</p>
-      <p>The drive can be much longer than the straight-line distance.</p>
-    </details>
-    <details>
-      <summary>Where the data comes from</summary>
-      <p>Waves: generated using E.U. Copernicus Marine Service Information, from <a href="https://doi.org/10.48670/moi-00017">Météo-France's wave model</a>, with <a href="https://www.ecmwf.int">ECMWF</a> as a backup.</p>
-      <p>Wind: <a href="https://www.weather.gov/ncep/">NOAA NCEP</a>, <a href="https://www.dwd.de">Deutscher Wetterdienst</a> and <a href="https://www.ecmwf.int">ECMWF</a>.</p>
-      <p>Beach positions and directions: measured from <a href="https://zenodo.org/records/15614554">CoastSat</a>. Suburbs: <a href="https://www.geonames.org">GeoNames</a>.</p>
+      <summary>About this page</summary>
+      <p>Green means Fair or better on Surfline's own scale: Very poor, Poor, Poor to fair, <strong>Fair, Fair to good, Good, Epic</strong>.</p>
+      <p>Only daylight hours are offered. Surf and wind are for the start of the time shown.</p>
+      <p>Distances are straight lines, so the drive can be much longer.</p>
+      <p>Check conditions yourself before you paddle out.</p>
+      <p>Beach positions: <a href="https://zenodo.org/records/15614554">CoastSat</a>. Suburbs: <a href="https://www.geonames.org">GeoNames</a>. Both are used under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
     </details>
   </footer>
 </body>

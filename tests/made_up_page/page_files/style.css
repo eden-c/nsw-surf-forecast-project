@@ -1,7 +1,0 @@
-.slot { display: flex; }
-.rating { min-width: 20px; min-height: 20px; }
-.poor { background: rgb(200, 80, 0); }
-.poor-fair { background: rgb(220, 200, 0); }
-.fair { background: rgb(0, 160, 60); }
-.good { background: rgb(0, 110, 90); }
-.phone-only { display: none; }

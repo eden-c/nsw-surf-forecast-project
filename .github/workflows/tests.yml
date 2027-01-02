@@ -1,22 +1,28 @@
+# Tests the project on each kind of computer. Nothing here logs in to Surfline or contacts it:
+# surfline-mcp's network calls are swapped for made-up answers (see test/no-network.cjs).
 name: Tests
 
 on:
   pull_request:
   push:
-    branches: [main]
 
 permissions:
   contents: read
 
 jobs:
-  pytest:
-    runs-on: ubuntu-latest
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-node@v7
         with:
-          python-version: "3.13"
-      - run: pip install -e ".[dev]"
-      - run: playwright install --with-deps chromium
-      - run: pytest
+          node-version: 26
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run setup
+      - run: npm test

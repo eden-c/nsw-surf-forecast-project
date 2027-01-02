@@ -1,14 +1,16 @@
 "use strict";
 
 const HOUR = 3600;
-const STALE_AFTER = 36 * HOUR;
+const OLD_AFTER = 24 * HOUR;
 const RELOAD_AFTER = 0.5 * HOUR;
-const COMPASS = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
+// Surfline's scale, worst to best. (Very good isn't on it, but surfline-mcp lists it.)
+const RATINGS = ["VERY_POOR", "POOR", "POOR_TO_FAIR", "FAIR", "FAIR_TO_GOOD", "GOOD", "VERY_GOOD", "EPIC"];
+const GREEN = RATINGS.indexOf("FAIR");
 
-let forecast = null; // the contents of data/forecast.json
+let forecast = null; // the contents of forecast.json
 let loadedAt = 0;
 let place = null; // {lat, lon}. Kept in memory only: never saved and never sent anywhere.
-let day = null; // the chosen date, such as "2026-12-29"
+let day = null; // the chosen date, such as "2027-01-05"
 
 const $ = (id) => document.getElementById(id);
 const now = () => Date.now() / 1000;
@@ -20,18 +22,21 @@ function sydneyFormat(options) {
   return (seconds) => format.format(new Date(seconds * 1000));
 }
 const clock = sydneyFormat({ hour: "numeric" }); // 7 am
-const clockMinutes = sydneyFormat({ hour: "numeric", minute: "2-digit" }); // 3:43 am
-const sydneyDate = (seconds) => new Date(seconds * 1000).toLocaleDateString("en-CA", { timeZone: "Australia/Sydney" }); // 2026-12-29
+const clockMinutes = sydneyFormat({ hour: "numeric", minute: "2-digit" }); // 5:12 am
+const sydneyDay = sydneyFormat({ year: "numeric", month: "2-digit", day: "2-digit" }); // 05/01/2027
+const sydneyDate = (seconds) => sydneyDay(seconds).split("/").reverse().join("-"); // 2027-01-05
 
 function dateWords(date, options) {
   return new Date(`${date}T00:00:00Z`).toLocaleDateString("en-AU", { timeZone: "UTC", ...options });
 }
-const dayName = (date) => (date === sydneyDate(now()) ? "Today" : dateWords(date, { weekday: "short" }));
+const isToday = (date) => date === sydneyDate(now());
+const dayName = (date) => (isToday(date) ? "Today" : dateWords(date, { weekday: "short" }));
 const shortDate = (date) => dateWords(date, { day: "numeric", month: "short" });
-const inSentence = (date) => (date === sydneyDate(now()) ? "today" : `on ${dateWords(date, { weekday: "short" })} ${shortDate(date)}`);
+const inSentence = (date) => (isToday(date) ? "today" : `on ${dateWords(date, { weekday: "short" })} ${shortDate(date)}`);
+const timeAndDay = (seconds) => `${clockMinutes(seconds)} ${inSentence(sydneyDate(seconds))}`;
+const span = (from, to) => `${clock(from)} to ${clock(to + HOUR)}`; // from the start of one hour to the end of another
 const count = (n, thing) => `${n} ${thing}${n === 1 ? "" : "s"}`;
-const compass = (degrees) => COMPASS[Math.round(degrees / 22.5) % 16];
-const outOf100 = (score) => `${score} out of 100${forecast.sample ? " (sample)" : ""}`;
+const ratingWords = (rating) => rating[0] + rating.slice(1).toLowerCase().replaceAll("_", " "); // Fair to good
 const distanceWords = (km) => (km < 10 ? `${km.toFixed(1)} km` : `${Math.round(km).toLocaleString("en-AU")} km`);
 
 function kmBetween(a, b) {
@@ -44,22 +49,35 @@ function kmBetween(a, b) {
 
 // ---------- Which spots are green ----------
 
-const openDays = () => forecast.days.filter((d) => d.last_start + HOUR > now()).map((d) => d.date);
+const rank = (hour) => RATINGS.indexOf(hour.rating);
+const hoursLeft = (spot, date) => (spot.days?.[date] ?? []).filter((hour) => hour.time + HOUR > now());
 
-function greenSpots(date) {
+/** The best rating in these hours, and the longest unbroken stretch that has it. */
+function bestStretch(hours) {
+  const top = Math.max(...hours.map(rank));
+  let longest = [];
+  let run = [];
+  for (const hour of hours.filter((h) => rank(h) === top)) {
+    run = run.at(-1)?.time === hour.time - HOUR ? [...run, hour] : [hour];
+    if (run.length > longest.length) longest = run;
+  }
+  return { rank: top, rating: longest[0].rating, first: longest[0], from: longest[0].time, to: longest.at(-1).time };
+}
+
+/** Every spot with its best stretch of the day, closest first. Without a place they stay north to south. */
+function spotsOn(date) {
   const spots = [];
   for (const spot of forecast.spots) {
-    const hours = (spot.green[date] || []).filter((h) => h.time + HOUR > now()); // hours still to come
-    if (!hours.length) continue;
-    const best = hours.reduce((a, b) => (b.score > a.score ? b : a));
-    const times = new Set(hours.map((h) => h.time));
-    let from = best.time;
-    let to = best.time;
-    while (times.has(from - HOUR)) from -= HOUR;
-    while (times.has(to + HOUR)) to += HOUR;
-    spots.push({ ...spot, best, from, to, km: place && kmBetween(place, spot) });
+    const hours = hoursLeft(spot, date);
+    if (hours.length) spots.push({ ...spot, hours, best: bestStretch(hours), km: place && kmBetween(place, spot) });
   }
-  return place ? spots.sort((a, b) => a.km - b.km) : spots; // the file lists them north to south
+  return place ? spots.sort((a, b) => a.km - b.km) : spots;
+}
+const greenSpots = (date) => spotsOn(date).filter((spot) => spot.best.rank >= GREEN);
+
+function openDays() {
+  const dates = new Set(forecast.spots.flatMap((spot) => Object.keys(spot.days ?? {})));
+  return [...dates].filter((date) => forecast.spots.some((spot) => hoursLeft(spot, date).length)).sort();
 }
 
 // ---------- Drawing the page ----------
@@ -76,27 +94,30 @@ function say(id, text) {
   $(id).hidden = !text;
 }
 
-function card(spot) {
-  const { best } = spot;
-  const [height, period, swellFrom] = best.swell;
-  const [speed, windFrom, effect] = best.wind;
-  const fact = (name, value) => element("div", "", element("dt", "", name), element("dd", "", value));
-  return element(
+function card({ name, region, surfline, km, hours, best }) {
+  const green = new Set(hours.filter((hour) => rank(hour) >= GREEN).map((hour) => hour.time));
+  let { from, to } = best;
+  while (green.has(from - HOUR)) from -= HOUR;
+  while (green.has(to + HOUR)) to += HOUR;
+  const wider = from < best.from || to > best.to;
+  const fact = (label, value) => (value ? element("div", "", element("dt", "", label), element("dd", "", value)) : "");
+  const link = element("a", "", "See it on Surfline");
+  link.href = surfline;
+  link.target = "_blank";
+  link.rel = "noreferrer";
+  const item = element(
     "li",
     "spot",
-    element("h3", "", spot.name),
-    spot.km === null ? "" : element("p", "distance", distanceWords(spot.km)),
-    element("p", "region", spot.region),
-    element("p", "best", "Best around ", element("strong", "", clock(best.time))),
-    spot.from === spot.to ? "" : element("p", "window", `Green from ${clock(spot.from)} to ${clock(spot.to)}`),
-    element(
-      "dl",
-      "",
-      fact("Swell", `${height.toFixed(1)} m at ${period} s from the ${compass(swellFrom)}`),
-      fact("Wind", `${speed} km/h ${compass(windFrom)}, ${effect}` + (best.gusts === null ? "" : `, gusts\u00a0${best.gusts}`)),
-    ),
-    element("p", "estimate", `Rough estimate: ${outOf100(best.score)}`),
+    element("h3", "", name),
+    km === null ? "" : element("p", "distance", distanceWords(km)),
+    element("p", "region", region),
+    element("p", "best", element("span", "rating", ratingWords(best.rating)), " ", element("strong", "", span(best.from, best.to))),
+    wider ? element("p", "window", `Green from ${span(from, to)}`) : "",
+    element("dl", "", fact("Surf", best.first.surf), fact("Wind", best.first.wind)),
+    forecast.sample ? "" : element("p", "more", link),
   );
+  item.dataset.rating = best.rating;
+  return item;
 }
 
 function dayButton(date) {
@@ -110,20 +131,44 @@ function dayButton(date) {
   return button;
 }
 
+/** What a person needs to know before trusting the list. */
+function alertWords(oldest) {
+  const { updating, problem } = forecast;
+  if (updating) return "";
+  if (problem) return `The update stopped at ${timeAndDay(problem.at)}. ${problem.text}${oldest ? ` This forecast is from ${timeAndDay(oldest)}.` : ""}`;
+  if (now() - oldest > OLD_AFTER) return `This forecast is from ${timeAndDay(oldest)}. Start this page on your laptop again to update it.`;
+  return "";
+}
+
 function draw() {
   if (!forecast) return;
+  const { sample, updating, problem, spots } = forecast;
+  const times = spots.filter((spot) => spot.days).map((spot) => spot.at);
+  const oldest = times.length ? Math.min(...times) : null;
   const days = openDays();
-  const age = now() - forecast.made_at;
-  $("sample").hidden = !forecast.sample;
-  say("stale", age > STALE_AFTER ? `This forecast is ${Math.round(age / (24 * HOUR))} days old. The daily update may have stopped.` : "");
+
+  $("sample").hidden = !sample;
+  $("source").hidden = sample;
+  say("meaning", `Newcastle to Wollongong. ${sample ? "Made-up ratings, for testing only." : "Surfline rates these Fair or better."}`);
+  say("alert", oldest || problem ? alertWords(oldest) : "");
+  say("progress", updating && days.length ? `Updating from Surfline: ${updating.done} of ${count(updating.total, "spot")} done.` : "");
+  say("made", oldest ? `Updated at ${timeAndDay(oldest)}, Sydney time.` : "");
+  const missing = spots.filter((spot) => spot.why).map((spot) => `${spot.name} (${spot.why})`);
+  const gaps = missing.length ? [`No forecast for ${missing.join(", ")}.`] : [];
+
   $("place").hidden = $("days").hidden = !days.length;
   $("locate").classList.toggle("link", Boolean(place)); // the big button has done its job
   $("locate").textContent = place && !$("suburb").value ? "Update my location" : "Use my location";
   if (!days.length) {
-    say("summary", "This forecast has run out");
-    say("hint", "There are no days left in it. The daily update has probably stopped.");
     $("spots").replaceChildren();
-    say("gaps", "");
+    say("gaps", gaps.join(" "));
+    if (updating) {
+      say("summary", "Getting your first forecast");
+      say("hint", `${updating.done} of ${count(updating.total, "spot")} done. This page fills in by itself.`);
+    } else {
+      say("summary", times.length ? "This forecast has run out" : "No forecast yet");
+      say("hint", "Start this page on your laptop again to get a new one.");
+    }
     return;
   }
   if (!days.includes(day)) day = days[0];
@@ -134,26 +179,27 @@ function draw() {
   $("days").scrollLeft = scrolled;
   if (hadFocus) $("days").querySelector("[aria-pressed=true]").focus({ preventScroll: true });
 
-  const spots = greenSpots(day);
-  if (spots.length) {
-    say("summary", `${count(spots.length, "green spot")} ${inSentence(day)}`);
+  const green = greenSpots(day);
+  if (green.length) {
+    say("summary", `${count(green.length, "green spot")} ${inSentence(day)}`);
     say("hint", place ? "Closest first, in a straight line." : "Listed north to south. Share your location to see the closest first.");
   } else {
-    const { best } = forecast.days.find((d) => d.date === day);
-    const later = days.filter((d) => d > day);
-    const next = later.find((d) => greenSpots(d).length);
-    const hints = [];
-    if (best.time + HOUR > now()) hints.push(`The best hour is ${clock(best.time)} at ${best.name}, scoring ${outOf100(best.score)}.`);
+    const { name, best } = spotsOn(day).reduce((a, b) => (b.best.rank > a.best.rank ? b : a));
+    const later = days.filter((date) => date > day);
+    const next = later.find((date) => greenSpots(date).length);
+    const hints = [`The best is ${ratingWords(best.rating)} at ${name}, ${span(best.from, best.to)}.`];
     if (next) hints.push(`The next green day is ${dateWords(next, { weekday: "long" })} ${shortDate(next)}, with ${count(greenSpots(next).length, "spot")}.`);
     else if (later.length) hints.push("No later day has a green spot.");
     say("summary", `No green spots ${inSentence(day)}`);
     say("hint", hints.join(" "));
   }
-  $("spots").replaceChildren(...spots.map(card));
-  const gaps = forecast.spots.filter((s) => !(day in s.green)).map((s) => s.name);
-  say("gaps", gaps.length ? `No forecast for this day at: ${gaps.join(", ")}.` : "");
-  const made = sydneyDate(forecast.made_at);
-  say("made", `Updated at ${clockMinutes(forecast.made_at)} on ${dateWords(made, { weekday: "short" })} ${shortDate(made)}, Sydney time. It covers ${count(forecast.days.length, "day")}.`);
+  $("spots").replaceChildren(...green.map(card));
+
+  const without = spots.filter((spot) => spot.days && !spot.days[day]).map((spot) => spot.name);
+  if (without.length) gaps.push(`Nothing for this day at ${without.join(", ")}.`);
+  const odd = new Set(spots.flatMap((spot) => hoursLeft(spot, day)).filter((hour) => rank(hour) < 0).map((hour) => ratingWords(hour.rating)));
+  if (odd.size) gaps.push(`Surfline used ratings this page doesn't know, so it didn't count them as green: ${[...odd].join(", ")}.`);
+  say("gaps", gaps.join(" "));
 }
 
 // ---------- Where you are ----------
@@ -175,10 +221,6 @@ function locate() {
     say("place-note", note);
     $("suburb").focus();
   };
-  if (!navigator.geolocation) {
-    refuse("This browser can't share your location. Choose a suburb instead.");
-    return;
-  }
   $("locate").disabled = true;
   navigator.geolocation.getCurrentPosition(
     ({ coords }) => {
@@ -226,15 +268,20 @@ async function startingPlace() {
     group.append(...Object.keys(suburbs).map((name) => new Option(name, name)));
     $("suburb").append(group);
   }
+  const canLocate = window.isSecureContext && navigator.geolocation;
+  $("locate").hidden = !canLocate;
   $("suburb").value = remembered();
   if ($("suburb").value) {
     showPicker(true);
     chooseSuburb();
-    return;
+  } else if (!canLocate) {
+    showPicker(true);
+    say("place-note", "Browsers only share your location with secure (https) pages, so choose a suburb.");
+  } else {
+    // If you have already said yes to this page, there is no need to ask for a tap.
+    const permission = await navigator.permissions?.query({ name: "geolocation" }).catch(() => null);
+    if (permission?.state === "granted") locate();
   }
-  // If you have already said yes to this page, there is no need to ask for a tap.
-  const permission = await navigator.permissions?.query({ name: "geolocation" }).catch(() => null);
-  if (permission?.state === "granted") locate();
 }
 
 // ---------- Loading ----------
@@ -242,7 +289,7 @@ async function startingPlace() {
 async function load() {
   $("retry").hidden = true;
   try {
-    const reply = await fetch("data/forecast.json", { cache: "no-cache" });
+    const reply = await fetch("forecast.json");
     if (!reply.ok) throw new Error(`HTTP ${reply.status}`);
     const fresh = await reply.json();
     const first = !forecast;
@@ -254,7 +301,7 @@ async function load() {
     console.error(error);
     if (forecast) return; // keep showing what we have
     say("summary", "The forecast didn't load");
-    say("hint", "Check your connection, then try again.");
+    say("hint", "Check that the page is still running on your laptop, then try again.");
     $("retry").hidden = false;
   }
 }
@@ -271,4 +318,7 @@ document.addEventListener("visibilitychange", () => {
   draw(); // hours may have passed while the phone was in your pocket
   if (now() - loadedAt > RELOAD_AFTER) load();
 });
+setInterval(() => {
+  if (!document.hidden && forecast && (forecast.updating || now() - loadedAt > RELOAD_AFTER)) load();
+}, 10_000);
 load();
