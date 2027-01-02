@@ -13,7 +13,7 @@ import { parseArgs } from "node:util";
 import { Forecasts } from "./lib/forecast.js";
 import { pageServer } from "./lib/server.js";
 import { Surfline } from "./lib/surfline.js";
-import { PROJECT, TOOL_SERVER } from "./lib/tool.js";
+import { PROJECT, TOOL_COMMAND, TOOL_SERVER } from "./lib/tool.js";
 
 const PRIVATE = join(PROJECT, "private"); // git ignores this folder
 const CHECK_EVERY = 5 * 60 * 1000;
@@ -26,7 +26,7 @@ const port = Number(options.port);
 
 if (!existsSync(TOOL_SERVER)) stop("Run this first: npm run setup");
 
-const surfline = new Surfline([process.execPath, TOOL_SERVER]);
+const surfline = new Surfline(TOOL_COMMAND);
 const forecasts = new Forecasts({
   spots: JSON.parse(readFileSync(join(PROJECT, "spots.json"), "utf8")),
   records: saved("forecasts.json") ?? {},

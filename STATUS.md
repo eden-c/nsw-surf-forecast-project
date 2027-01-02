@@ -1,14 +1,18 @@
 # Status
 
 > **It works on the real Surfline.** The first run, on a Mac on 2 January 2027, loaded all 25
-> spots with no errors. You checked the data and it looked right.
+> spots with no errors. You checked the data and it looked right, **except the surf heights**:
+> they were about double the ones on surfline.com. That's fixed, but the fix hasn't been tried
+> on the real Surfline yet.
 
-All 41 tests pass on Windows, macOS and Linux.
+All 43 tests pass on Windows, macOS and Linux.
 
 ## Your next steps
 
-1. **Try your phone** with `npm run phone`.
-2. **If it stops,** tell Claude the message it gives. Never share `surfline-mcp/.env`, which
+1. **After the next update, compare a few surf heights with surfline.com.** They should match.
+   Until then, older heights are marked "face height".
+2. **Try your phone** with `npm run phone`.
+3. **If it stops,** tell Claude the message it gives. Never share `surfline-mcp/.env`, which
    holds your password.
 
 ## What works
@@ -30,6 +34,8 @@ Tested with made-up answers only:
 
 ## What's untested
 
+- **Surf heights on surfline.com's scale.** The tests only use made-up answers. If Surfline still
+  sends face heights, the page marks them instead of passing them off as surfline.com's.
 - **Whether Surfline keeps letting it through.** It has worked once. Surfline could block it or
   change its answers at any time.
 - **Real phones.** The tests use Chrome at phone width.
@@ -48,6 +54,10 @@ Tested with made-up answers only:
 - **It skips the tool's "surfable hours" answers,** which are wrong for Sydney. They miss the
   morning, and leave out hours rated Fair to good or Epic.
 - **Best time** is the longest unbroken stretch at the day's best rating, in daylight.
+- **Surf heights are on the Hawaiian scale,** like surfline.com's in Australia: about half the
+  height of the wave's face. surfline-mcp asks for feet under a name Surfline doesn't seem to
+  use, and gets face heights. `lib/surf-scale.cjs` changes that one setting as the tool starts,
+  so the downloaded code stays as it was read, and there are no extra requests.
 - **Surf height instead of swell,** because the tool doesn't fetch swell size, period or
   direction.
 - **Seven days,** because that's as far ahead as the tool goes.

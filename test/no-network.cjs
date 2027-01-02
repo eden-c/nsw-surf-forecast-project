@@ -38,5 +38,7 @@ Impit.prototype.fetch = async function (address, request = {}) {
   if (!seen.includes(spotId)) seen.push(spotId);
   const [status, body] = PROBLEMS[problem] ?? [];
   if (status && (status === 404 ? seen.indexOf(spotId) === Number(after) : seen.indexOf(spotId) >= Number(after))) return new Response(body, { status });
-  return Response.json(spotForecast(spotId, Number(searchParams.get("days")))[kind === "rating" ? "ratings" : kind]);
+  // Like the real one, it gives face heights unless it's asked for another scale by this name.
+  const scale = searchParams.get("units[waveHeight]") ?? "FT";
+  return Response.json(spotForecast(spotId, Number(searchParams.get("days")), scale)[kind === "rating" ? "ratings" : kind]);
 };

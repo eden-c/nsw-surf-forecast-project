@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { Forecasts } from "../lib/forecast.js";
 import { Surfline } from "../lib/surfline.js";
-import { loginFile, PROJECT, TOOL_SERVER } from "../lib/tool.js";
+import { loginFile, PROJECT, TOOL_COMMAND, TOOL_SERVER } from "../lib/tool.js";
 
 const require = createRequire(import.meta.url);
 const { START, idOf } = require("./invented.cjs");
@@ -27,7 +27,8 @@ function cutOff(t, { goesWrong = "", email = EMAIL, password = PASSWORD, patienc
   const extra = { GOES_WRONG: goesWrong, REQUESTS: requests, TOOL_SERVER, DOTENV_CONFIG_PATH: login };
   const before = Object.fromEntries(Object.keys(extra).map((name) => [name, process.env[name]]));
   Object.assign(process.env, extra); // surfline-mcp is given this program's settings
-  const surfline = new Surfline([process.execPath, "--require", join(PROJECT, "test", "no-network.cjs"), TOOL_SERVER], { patience });
+  const [node, ...rest] = TOOL_COMMAND;
+  const surfline = new Surfline([node, "--require", join(PROJECT, "test", "no-network.cjs"), ...rest], { patience });
   t.after(() => {
     surfline.close();
     for (const [name, value] of Object.entries(before)) value === undefined ? delete process.env[name] : (process.env[name] = value);
@@ -51,6 +52,7 @@ test("one login, then every spot's forecast, one spot at a time", async (t) => {
   assert.equal(page.spots.filter((spot) => Object.keys(spot.days).length === 7).length, spots.length);
   const ratings = new Set(page.spots.flatMap((spot) => Object.values(spot.days).flat()).map((hour) => hour.rating));
   assert.ok(ratings.has("FAIR_TO_GOOD") && ratings.has("GOOD"), "no rating is lost on the way");
+  assert.ok(page.spots.every((spot) => spot.scale === "HI"), "surf heights are on the scale surfline.com uses in Australia");
 
   const [login, ...asked] = lines();
   assert.equal(login, "POST /trusted/token");

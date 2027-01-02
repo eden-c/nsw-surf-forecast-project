@@ -196,6 +196,7 @@ h2 {
 }
 
 #hint,
+#scale,
 #gaps,
 #progress {
   color: var(--soft);

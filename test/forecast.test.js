@@ -19,7 +19,7 @@ const answerFor = (spot, change = () => {}) => {
 };
 
 test("only Sydney daylight hours are offered, in order", () => {
-  const days = readForecast(answerFor(narrabeen), narrabeen);
+  const { days } = readForecast(answerFor(narrabeen), narrabeen);
   assert.deepEqual(Object.keys(days), ["2027-01-05", "2027-01-06", "2027-01-07", "2027-01-08", "2027-01-09", "2027-01-10", "2027-01-11"]);
   for (const hours of Object.values(days)) {
     assert.equal(hours.length, 14);
@@ -36,18 +36,18 @@ test("the end of daylight saving doesn't shift the hours", () => {
     for (const list of [ratings.data.rating, surf.data.surf, wind.data.wind]) list.forEach((hour, i) => (hour.timestamp = midnights[0] + i * HOUR));
     sunlight.data.sunlight = sunrises.map((sunrise) => ({ sunrise, sunset: sunrise + 11.7 * HOUR }));
   });
-  const days = readForecast(answer, narrabeen);
+  const { days } = readForecast(answer, narrabeen);
   assert.deepEqual(Object.entries(days).map(([date, hours]) => [date, clock(hours[0].time)]), [["2027-04-03", "7 am"], ["2027-04-04", "6 am"]]);
 });
 
 test("Surfline's own labels come through untouched, including the two surfline-mcp leaves out", () => {
   const labels = ["VERY_POOR", "POOR", "POOR_TO_FAIR", "FAIR", "FAIR_TO_GOOD", "GOOD", "EPIC"];
   const answer = answerFor(narrabeen, ({ ratings }) => labels.forEach((key, i) => (ratings.data.rating[6 + i].rating = { key, value: i })));
-  assert.deepEqual(readForecast(answer, narrabeen)["2027-01-05"].slice(0, 7).map((hour) => hour.rating), labels);
+  assert.deepEqual(readForecast(answer, narrabeen).days["2027-01-05"].slice(0, 7).map((hour) => hour.rating), labels);
 });
 
 test("surf and wind are put into words, in the units Surfline says it used", () => {
-  const first = (change) => readForecast(answerFor(narrabeen, change), narrabeen)["2027-01-05"][0];
+  const first = (change) => readForecast(answerFor(narrabeen, change), narrabeen).days["2027-01-05"][0];
   const surf = (values, unit = "FT") => first(({ surf }) => ((surf.data.surf[6].surf = values), (surf.associated.units = { waveHeight: unit }))).surf;
   assert.equal(surf({ min: 3, max: 4, plus: false, humanRelation: "Waist to chest" }), "3–4 ft, waist to chest");
   assert.equal(surf({ min: 4, max: 6, plus: true, humanRelation: "Chest to 1ft overhead" }), "4–6+ ft, chest to 1ft overhead");
@@ -66,9 +66,17 @@ test("surf and wind are put into words, in the units Surfline says it used", () 
   assert.deepEqual([bare.surf, bare.wind], ["", ""], "a gap is left blank");
 });
 
+test("surf heights say which scale they're on, going by the answer", () => {
+  const read = (units) => readForecast(answerFor(narrabeen, ({ surf }) => ((surf.data.surf[6].surf = { min: 1, max: 3, plus: false, humanRelation: "Waist to chest" }), (surf.associated.units = units))), narrabeen);
+  const both = ({ days, scale }) => [scale, days["2027-01-05"][0].surf];
+  assert.deepEqual(both(read({ waveHeight: "HI" })), ["HI", "1–3 ft, waist to chest"]);
+  assert.deepEqual(both(read({ waveHeight: "FT" })), ["FT", "1–3 ft, waist to chest"]);
+  assert.deepEqual(both(read(undefined)), ["FT", "1–3 ft, waist to chest"], "never claims surfline.com's scale without being told");
+});
+
 test("an hour Surfline didn't rate is left out, and the rest of the day stays", () => {
   const answer = answerFor(narrabeen, ({ ratings }) => ((ratings.data.rating[8].rating = null), (ratings.data.rating[9].rating = { key: null, value: null })));
-  assert.deepEqual(readForecast(answer, narrabeen)["2027-01-05"].slice(0, 4).map(({ time }) => clock(time)), ["6 am", "7 am", "10 am", "11 am"]);
+  assert.deepEqual(readForecast(answer, narrabeen).days["2027-01-05"].slice(0, 4).map(({ time }) => clock(time)), ["6 am", "7 am", "10 am", "11 am"]);
 });
 
 test("answers that can't be right are refused", () => {

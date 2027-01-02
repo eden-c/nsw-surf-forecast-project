@@ -39,6 +39,9 @@ your Apple password here.
 The page opens in your browser and fills in over about 5 minutes, one spot at a time. Keep the
 window open while you use the page. Ctrl+C stops it.
 
+Surf heights are on the Hawaiian scale, like surfline.com's in Australia. That's about half the
+height of the wave's face.
+
 It keeps what it fetched and asks Surfline again only once a forecast is 8 hours old. If
 Surfline refuses, it stops, says why, and doesn't ask again until you restart it.
 
@@ -83,9 +86,11 @@ and the address of its page on surfline.com.
 ## Ask Claude about the surf
 
 You can also connect surfline-mcp to Claude Code on your laptop. Use the full path to this
-folder:
+folder, both times:
 
-    claude mcp add --scope user surfline -- node "/full/path/nsw-surf-forecast-project/surfline-mcp/dist/presentation/mcp/server.js"
+    claude mcp add --scope user surfline -- node --require "/full/path/nsw-surf-forecast-project/lib/surf-scale.cjs" "/full/path/nsw-surf-forecast-project/surfline-mcp/dist/presentation/mcp/server.js"
+
+The first file makes its surf heights match surfline.com's.
 
 Tell Claude to use `get_spot_forecast`. The tool's "surfable hours" answers are wrong for
 Sydney: they miss the morning, and leave out hours rated Fair to good or Epic.

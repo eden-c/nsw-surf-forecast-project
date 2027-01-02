@@ -207,6 +207,30 @@ test("made-up ratings are never shown as Surfline's", async (t) => {
   assert.equal(await text(real.page, "#made"), "Updated at 5:00 am today, Sydney time.");
 });
 
+test("surf heights from before the change of scale are marked, and the rest aren't", async (t) => {
+  const surf = (page) => page.locator(".spot dd").filter({ hasText: " ft" }).allTextContents();
+  const matching = await open(t);
+  for (const words of await surf(matching.page)) assert.match(words, /^\d–\d\+? ft, /);
+  assert.equal(await matching.page.locator("#scale").isVisible(), false);
+
+  const partway = await open(t, {
+    change: ({ spots: list }) => {
+      for (const spot of list) spot.days["2027-01-05"].forEach((hour) => (hour.rating = "FAIR"));
+      delete list[1].scale; // saved by the earlier version
+      list[1].days["2027-01-05"].forEach((hour) => (hour.surf = "4–6+ ft, chest to 1ft overhead"));
+      list[2].scale = "FT";
+      list[2].days["2027-01-05"].forEach((hour) => (hour.surf = "flat"));
+    },
+  });
+  const cards = await partway.page.locator(".spot dl").allInnerTexts();
+  assert.match(cards[1], /Surf\s+4–6\+ ft face height, chest to 1ft overhead/);
+  assert.match(cards[2], /Surf\s+flat/);
+  assert.equal(cards.filter((card) => card.includes("face height")).length, 1);
+  assert.equal(await text(partway.page, "#scale"), "Surf marked “face height” is from an older forecast, on a scale about double surfline.com's. The next update replaces it.");
+  await tapDay(partway.page, "7 Jan");
+  assert.equal(await partway.page.locator("#scale").isVisible(), false, "nothing to explain on a day with no cards");
+});
+
 test("a refused update is explained on the page, next to how old the forecast is", async (t) => {
   const { page } = await open(t, {
     now: NOW + 24 * HOUR,

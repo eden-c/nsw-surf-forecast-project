@@ -94,7 +94,11 @@ function say(id, text) {
   $(id).hidden = !text;
 }
 
-function card({ name, region, surfline, km, hours, best }) {
+/** Forecasts saved before this page asked for surfline.com's scale have face heights, so say so. */
+const surfWords = ({ scale, best }) => (scale === "HI" ? best.first.surf : best.first.surf.replace(" ft", " ft face height"));
+
+function card(spot) {
+  const { name, region, surfline, km, hours, best } = spot;
   const green = new Set(hours.filter((hour) => rank(hour) >= GREEN).map((hour) => hour.time));
   let { from, to } = best;
   while (green.has(from - HOUR)) from -= HOUR;
@@ -113,7 +117,7 @@ function card({ name, region, surfline, km, hours, best }) {
     element("p", "region", region),
     element("p", "best", element("span", "rating", ratingWords(best.rating)), " ", element("strong", "", span(best.from, best.to))),
     wider ? element("p", "window", `Green from ${span(from, to)}`) : "",
-    element("dl", "", fact("Surf", best.first.surf), fact("Wind", best.first.wind)),
+    element("dl", "", fact("Surf", surfWords(spot)), fact("Wind", best.first.wind)),
     forecast.sample ? "" : element("p", "more", link),
   );
   item.dataset.rating = best.rating;
@@ -161,6 +165,7 @@ function draw() {
   $("locate").textContent = place && !$("suburb").value ? "Update my location" : "Use my location";
   if (!days.length) {
     $("spots").replaceChildren();
+    say("scale", "");
     say("gaps", gaps.join(" "));
     if (updating) {
       say("summary", "Getting your first forecast");
@@ -193,6 +198,8 @@ function draw() {
     say("summary", `No green spots ${inSentence(day)}`);
     say("hint", hints.join(" "));
   }
+  const older = green.some((spot) => surfWords(spot).includes("face height"));
+  say("scale", older ? "Surf marked “face height” is from an older forecast, on a scale about double surfline.com's. The next update replaces it." : "");
   $("spots").replaceChildren(...green.map(card));
 
   const without = spots.filter((spot) => spot.days && !spot.days[day]).map((spot) => spot.name);

@@ -83,6 +83,7 @@ test("npm start gets the forecasts, serves the page, and cleans up after itself"
 
   await until(async () => (await page()).updating === null);
   assert.equal((await page()).problem, null);
+  assert.ok((await page()).spots.every((spot) => spot.scale === "HI"), "it asks for surf heights the way surfline.com does");
   assert.match(first.output, new RegExp(`Your page: http://localhost:${port}`));
   assert.match(first.output, /1 of 2 {2}Nobbys Beach\n +2 of 2 {2}Newcastle Beach\nDone at/);
   assert.equal(lines(requests).length, 1 + 2 * 6, "the second copy asked Surfline for nothing");
