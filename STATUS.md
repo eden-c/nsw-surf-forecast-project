@@ -1,21 +1,15 @@
 # Status
 
 > **It works on the real Surfline.** The first run, on a Mac on 2 January 2027, loaded all 25
-> spots with no errors. Nobody has compared the numbers with surfline.com yet.
+> spots with no errors. You checked the data and it looked right.
 
-This version lives on the `surfline` branch. All 41 tests pass on Windows, macOS and Linux.
+All 41 tests pass on Windows, macOS and Linux.
 
 ## Your next steps
 
-1. **Check it against Surfline.** Pick three or four spots and compare the rating, surf and wind
-   for the same hour on surfline.com. If something differs, tell Claude which spot and hour.
-2. **Try your phone** with `npm run phone`.
-3. **If it stops,** tell Claude the message it gives. Never share `surfline-mcp/.env`, which
+1. **Try your phone** with `npm run phone`.
+2. **If it stops,** tell Claude the message it gives. Never share `surfline-mcp/.env`, which
    holds your password.
-4. **Once you're happy, merge it.** Open
-   [this comparison](https://github.com/eden-c/nsw-surf-forecast-project/compare/main...surfline),
-   create a pull request and merge it. Until then, `main` keeps the old version, and its daily
-   job fails twice a day because GitHub Pages is off.
 
 ## What works
 
@@ -36,7 +30,6 @@ Tested with made-up answers only:
 
 ## What's untested
 
-- **Whether the numbers match surfline.com.** This is step 1 above.
 - **Whether Surfline keeps letting it through.** It has worked once. Surfline could block it or
   change its answers at any time.
 - **Real phones.** The tests use Chrome at phone width.
@@ -65,4 +58,5 @@ sign-in code that this project doesn't use.
 ## What this replaces
 
 The rough score, the page collector, the training pipeline, the daily job and the GitHub Pages
-site. They're all still on `main` until you merge.
+site. They're no longer in the project, but you can still
+[browse that version](https://github.com/eden-c/nsw-surf-forecast-project/tree/4c8d5b22185246a0a153dbe29a642222bf9b5ecb).

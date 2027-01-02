@@ -22,7 +22,7 @@ tested and what hasn't.
 Install [Node 26](https://nodejs.org) and [Git](https://git-scm.com). Then open Terminal (on
 Windows, open Command Prompt, because PowerShell often refuses to run `npm`):
 
-    git clone -b surfline https://github.com/eden-c/nsw-surf-forecast-project.git
+    git clone https://github.com/eden-c/nsw-surf-forecast-project.git
     cd nsw-surf-forecast-project
     npm run setup
 
