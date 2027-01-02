@@ -74,6 +74,36 @@ test("surf heights say which scale they're on, going by the answer", () => {
   assert.deepEqual(both(read(undefined)), ["FT", "1–3 ft, waist to chest"], "never claims surfline.com's scale without being told");
 });
 
+test("tides and weather are put into words, in the units Surfline says it used", () => {
+  const { tides } = readForecast(answerFor(narrabeen), narrabeen);
+  assert.equal(tides.length, 27, "the hours in between are left out");
+  assert.deepEqual(tides.slice(0, 2), [
+    { time: START + 5 * HOUR + 12 * 60, type: "high", height: "1.6 m" },
+    { time: START + 11 * HOUR + 24.5 * 60, type: "low", height: "0.4 m" },
+  ]);
+  const inFeet = answerFor(narrabeen, (answer) => (answer.tides = { associated: { units: { tideHeight: "FT" } }, data: { tides: [{ timestamp: START, type: "LOW", height: -0.04 }, { timestamp: START + 1, type: "HIGH", height: 5 }] } }));
+  assert.deepEqual(readForecast(inFeet, narrabeen).tides.map((tide) => tide.height), ["0.0 ft", "5.0 ft"]);
+
+  const weather = (values, unit = "C") =>
+    readForecast(answerFor(narrabeen, (answer) => (Object.assign(answer.weather.data.weather[6], values), (answer.weather.associated.units = { temperature: unit }))), narrabeen).days["2027-01-05"][0].weather;
+  assert.equal(weather({ temperature: 21.6, condition: "MOSTLY_CLOUDY" }), "22°C, mostly cloudy");
+  assert.equal(weather({ temperature: 17, condition: "NIGHT_CLEAR" }), "17°C, clear");
+  assert.equal(weather({ temperature: 71, condition: "CLEAR" }, "F"), "71°F, clear");
+  assert.equal(weather({ temperature: 0, condition: null }), "0°C");
+  assert.equal(weather({ temperature: null, condition: "LIGHT_RAIN" }), "light rain");
+});
+
+test("missing or odd tides and weather are left out, and everything else stays", () => {
+  const plain = readForecast(answerFor(narrabeen), narrabeen).days["2027-01-05"].map((hour) => ({ ...hour, weather: "" }));
+  const oddTides = [null, 3, {}, { type: "HIGH" }, { type: "HIGH", timestamp: START, height: "high" }, { type: "LOW", timestamp: null, height: 1 }];
+  const oddWeather = [null, 3, {}, { timestamp: START + 6 * HOUR }, { timestamp: START + 7 * HOUR, temperature: "warm", condition: 4 }];
+  const odd = [undefined, null, "", 7, [], {}, { data: null }, { data: {} }, { data: { tides: "soon", weather: {} } }, { associated: { units: null }, data: { tides: oddTides, weather: oddWeather } }];
+  for (const part of odd) {
+    const { days, tides } = readForecast(answerFor(narrabeen, (answer) => Object.assign(answer, { tides: part, weather: part })), narrabeen);
+    assert.deepEqual([tides, days["2027-01-05"]], [[], plain], JSON.stringify(part));
+  }
+});
+
 test("an hour Surfline didn't rate is left out, and the rest of the day stays", () => {
   const answer = answerFor(narrabeen, ({ ratings }) => ((ratings.data.rating[8].rating = null), (ratings.data.rating[9].rating = { key: null, value: null })));
   assert.deepEqual(readForecast(answer, narrabeen).days["2027-01-05"].slice(0, 4).map(({ time }) => clock(time)), ["6 am", "7 am", "10 am", "11 am"]);
@@ -94,13 +124,14 @@ test("answers that can't be right are refused", () => {
 /** Four spots, a clock that only moves when told to, and a record of every question. */
 function setUp(answer = (spot) => spotForecast(idOf(spot)), records = {}) {
   const four = spots.slice(0, 4);
-  const world = { time: START, asked: [], saved: {}, busy: 0 };
+  const world = { time: START, asked: [], saved: {}, printed: [], busy: 0 };
   world.forecasts = new Forecasts({
     spots: four,
     records,
     pause: 5,
     now: () => world.time,
     save: (name, data) => (world.saved[name] = structuredClone(data)),
+    log: (line) => world.printed.push(line.trim()),
     ask: async (tool, { spotId, days, intervalHours }) => {
       assert.deepEqual([tool, days, intervalHours, world.busy], ["get_spot_forecast", 7, 1, 0], "one question at a time");
       const spot = four.find((s) => idOf(s) === spotId);
@@ -180,6 +211,19 @@ test("an answer in a new layout is saved for fixing, and stops the update", asyn
   assert.equal(world.saved["unreadable.json"].surprise, true);
 });
 
+test("an answer without tides or weather is used all the same, and kept so the reason can be found", async () => {
+  const world = setUp((spot) => {
+    const { tides, weather, ...rest } = spotForecast(idOf(spot));
+    if (spot.name === "Nobbys Beach") return { ...rest, tides, weather };
+    return spot.name === "Bar Beach" ? rest : { ...rest, weather, tides: { surprise: spot.name } };
+  });
+  await world.forecasts.update();
+  assert.deepEqual(world.printed, ["1 of 4  Nobbys Beach", "2 of 4  Newcastle Beach (no tides)", "3 of 4  Bar Beach (no tides or weather)", "4 of 4  Merewether (no tides)"]);
+  assert.equal(world.forecasts.problem, null);
+  assert.ok(world.forecasts.page().spots.every((spot) => Object.keys(spot.days).length === 7));
+  assert.equal(world.saved["unreadable.json"].tides.surprise, "Merewether");
+});
+
 test("a spot without a usable link is named, not asked about", async () => {
   const world = setUp();
   world.forecasts.spots = [{ name: "No link", lat: 0, lon: 0, surfline: "" }, { name: "Odd link", lat: 0, lon: 0, surfline: "https://example.com" }];
@@ -191,4 +235,13 @@ test("a spot without a usable link is named, not asked about", async () => {
 test("every spot in the list has its own Surfline link and a place in NSW", () => {
   assert.equal(new Set(spots.map(idOf)).size, spots.length);
   for (const { name, region, lat, lon } of spots) assert.ok(name && region && lat < -28 && lat > -38 && lon > 149 && lon < 154, name);
+});
+
+test("there is a drive time from every suburb to every spot", () => {
+  const drives = require("../drives.json");
+  const suburbs = Object.values(require("../suburbs.json")).flatMap(Object.keys);
+  assert.ok(suburbs.includes("Sydney Airport") && suburbs.includes("Mascot"));
+  for (const { name } of spots) for (const suburb of suburbs) assert.ok(drives[name][suburb] > 0 && drives[name][suburb] < 240, `${suburb} to ${name}`);
+  assert.ok(drives["MacMasters Beach"]["Palm Beach"] > 90, "14 km over the water, but a long way by road");
+  assert.ok(drives.Maroubra.Mascot < 15);
 });

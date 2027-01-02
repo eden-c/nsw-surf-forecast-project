@@ -63,7 +63,8 @@ async function open(t, { change, location, now = NOW, width = 390, host = "local
   return { page, context, requests, errors, site, data };
 }
 
-const text = (page, selector) => page.locator(selector).innerText();
+const text = async (page, selector) => plain(await page.locator(selector).innerText());
+const plain = (words) => words.replaceAll("\u00a0", " "); // spaces that keep words on one line
 const names = (page) => page.locator(".spot h3").allTextContents();
 const distances = async (page) => (await page.locator(".distance").allTextContents()).map(parseFloat);
 const isSorted = (numbers) => numbers.every((n, i) => i === 0 || numbers[i - 1] <= n);
@@ -85,10 +86,11 @@ test("sharing your location puts the closest green spot first", async (t) => {
   assert.equal((await distances(page))[0], 0.6);
   assert.ok(isSorted(await distances(page)));
   assert.deepEqual((await names(page)).sort(), northToSouth.sort(), "sorting must not change which spots are green");
-  const card = await page.locator(".spot").first().innerText();
+  const card = await text(page, ".spot >> nth=0");
   assert.match(card, /(Fair|Fair to good|Good|Epic)\s+6 am to 10 am/);
   assert.match(card, /Surf\s+\d–\d\+? ft, \w+ to \w+/);
   assert.match(card, /Wind\s+10 km\/h WNW, offshore, gusts 15/);
+  assert.match(card, /Tide\s+High 5:12 am \(1\.6 m\), low 11:24 am \(0\.4 m\)\s+Air\s+21°C, clear$/);
   await shoot(page, "1-closest-first");
   assert.deepEqual(errors, []);
 });
@@ -126,6 +128,7 @@ test("your location never leaves the browser", async (t) => {
   const { page, requests, errors, site } = await open(t, { location: NEAR_CURL_CURL }); // already allowed, so no tap is needed
   await page.getByText("Closest first, in a straight line.").waitFor();
   for (const button of await page.locator("#days button").all()) await button.tap();
+  await page.getByLabel("Free from").selectOption("5:30 am");
   const asked = new Set(requests.map((url) => url.replace(site, "")));
   assert.deepEqual([...asked].filter((path) => !["", "style.css", "app.js", "icon.svg", "forecast.json"].includes(path)), []);
   const saved = await page.evaluate("JSON.stringify([{...localStorage}, {...sessionStorage}, document.cookie, location.href])");
@@ -178,6 +181,130 @@ test("green means Fair or better, and a card shows the best stretch of the day",
   assert.match(await text(page, "#gaps"), /ratings this page doesn't know, so it didn't count them as green: Unheard of\./);
 });
 
+/** Rate one day: each spot's green hours, and Poor for the rest of the day and every other spot. */
+function rate({ spots: list }, date, green) {
+  for (const spot of list) for (const hour of spot.days[date]) hour.rating = green[spot.name]?.[(new Date(hour.time * 1000).getUTCHours() + 11) % 24] ?? "POOR";
+}
+const cardOf = (page, name) => text(page, `.spot:has(h3:text-is("${name}"))`);
+
+test("after an airport drop-off, the best spot you can still get to comes first", async (t) => {
+  const minutes = { "Manly (North Steyne)": 34, Bondi: 25, Cronulla: 26, Maroubra: 16, Narrabeen: 48, Avalon: 60, "Whale Beach": 68, "North Avoca": 94 };
+  const { page, errors } = await open(t, {
+    change: (data) => {
+      data.drives = Object.fromEntries(Object.entries(minutes).map(([spot, time]) => [spot, { "Sydney Airport": time }]));
+      rate(data, "2027-01-06", {
+        "Manly (North Steyne)": { 6: "GOOD" },
+        Bondi: { 6: "FAIR_TO_GOOD", 7: "FAIR_TO_GOOD", 8: "FAIR" },
+        Cronulla: { 6: "FAIR_TO_GOOD" },
+        Maroubra: { 6: "FAIR", 7: "FAIR" },
+        Narrabeen: { 6: "FAIR", 7: "FAIR" },
+        Avalon: { 6: "FAIR" }, // there by 6:30, so half the hour is left
+        "Whale Beach": { 6: "GOOD" }, // there by 6:40, so too little is left
+        "North Avoca": { 6: "GOOD", 7: "FAIR", 8: "FAIR" }, // the good hour is over by then
+      });
+    },
+  });
+  await page.getByRole("button", { name: "Choose a suburb" }).tap();
+  await page.getByLabel("Closest to").selectOption("Sydney Airport");
+  await tapDay(page, "6 Jan");
+  assert.equal(await text(page, "#summary"), "8 green spots on Wed 6 Jan");
+  assert.equal((await names(page))[0], "Maroubra", "closest first until you say when you're free");
+
+  await page.getByLabel("Free from").selectOption("5:30 am");
+  assert.deepEqual(await names(page), ["Manly (North Steyne)", "Bondi", "Cronulla", "Maroubra", "Narrabeen", "Avalon", "North Avoca"]);
+  assert.equal(await text(page, "#summary"), "7 green spots on Wed 6 Jan from 5:30 am");
+  assert.equal(await text(page, "#hint"), "Best rating first, then the shortest drive. Drive times are estimates for light traffic.");
+  assert.match(await text(page, "#days [aria-pressed=true]"), /7 green/);
+  assert.match(await cardOf(page, "Bondi"), /Fair to good 6 am to 8 am\s+Green from 6 am to 9 am\s+Drive\s+About 25 min, there by 5:55 am\s+Surf/);
+  assert.match(await cardOf(page, "Maroubra"), /Fair 6 am to 8 am\s+Drive\s+About 20 min, there by 5:50 am/);
+  assert.match(await cardOf(page, "Narrabeen"), /Fair 6:20 am to 8 am\s+Drive\s+About 50 min, there by 6:20 am/);
+  assert.match(await cardOf(page, "Avalon"), /Fair 6:30 am to 7 am\s+Drive\s+About 1 h, there by 6:30 am/);
+  assert.match(await cardOf(page, "North Avoca"), /Fair 7:05 am to 9 am\s+Drive\s+About 1 h 35 min, there by 7:05 am/);
+  await shoot(page, "6-after-the-airport");
+
+  await page.getByLabel("Free from").selectOption("Any time");
+  assert.equal(await text(page, "#summary"), "8 green spots on Wed 6 Jan");
+  assert.equal(await page.getByText("there by").count(), 0);
+  assert.deepEqual(errors, []);
+});
+
+test("a free-from time works without a place, and counts from now once it has passed", async (t) => {
+  const everyHour = Object.fromEntries(Array.from({ length: 14 }, (_, i) => [i + 6, "FAIR"]));
+  const { page } = await open(t, { now: NOW + 5.2 * HOUR, change: (data) => rate(data, "2027-01-05", { Bondi: everyHour }) }); // 10:12 am
+  await page.getByLabel("Free from").selectOption("2:30 pm");
+  assert.match(await cardOf(page, "Bondi"), /Fair 2:30 pm to 8 pm/);
+  assert.equal(await text(page, "#hint"), "Best rating first. Share your location or choose a suburb to allow for the drive.");
+  assert.equal(await page.getByText("there by").count(), 0);
+  await page.getByLabel("Free from").selectOption("6 am");
+  assert.equal(await text(page, "#summary"), "1 green spot today from 10:12 am");
+  assert.match(await cardOf(page, "Bondi"), /Fair 10:12 am to 8 pm/);
+});
+
+test("a day you can't get anywhere in time says so", async (t) => {
+  const { page, errors } = await open(t);
+  await page.getByRole("button", { name: "Choose a suburb" }).tap();
+  await page.getByLabel("Closest to").selectOption("Penrith"); // over an hour from every beach
+  await page.getByLabel("Free from").selectOption("7 pm");
+  assert.equal(await text(page, "#summary"), "No green spots today from 7 pm");
+  assert.equal(await text(page, "#hint"), "By then it's too close to dark. No later day has a green spot.");
+  assert.deepEqual(await page.locator("#days .count").allTextContents(), Array(7).fill("0 green"));
+  await page.getByLabel("Free from").selectOption("Any time");
+  assert.ok((await page.locator(".spot").count()) > 0);
+  assert.deepEqual(errors, []);
+});
+
+test("from your own location, the drive is estimated from the nearest suburb", async (t) => {
+  const drive = async (page, name) => (await cardOf(page, name)).match(/About (.+), there/)[1];
+  const everywhere = ({ spots: list }) => list.forEach((spot) => spot.days["2027-01-05"].forEach((hour) => (hour.rating = "FAIR")));
+  // The international terminal, and Palm Beach wharf, where the Central Coast is close but not by road
+  const airport = await open(t, { location: { latitude: -33.9361, longitude: 151.166 }, change: everywhere });
+  await airport.page.getByText("Closest first, in a straight line.").waitFor();
+  await airport.page.getByLabel("Free from").selectOption("5:30 am");
+  assert.equal(await drive(airport.page, "Maroubra"), "20 min");
+  const wharf = await open(t, { location: { latitude: -33.587, longitude: 151.3235 }, change: everywhere });
+  await wharf.page.getByText("Closest first, in a straight line.").waitFor();
+  await wharf.page.getByLabel("Free from").selectOption("5:30 am");
+  assert.match(await drive(wharf.page, "MacMasters Beach"), /^1 h (45|50|55) min$/);
+  assert.match(await drive(wharf.page, "Whale Beach"), /^1[05] min$/);
+
+  // A spot you've added yourself has no route, and neither does anything in an older forecast.
+  const unknown = await open(t, { location: { latitude: -33.9361, longitude: 151.166 }, change: (data) => (everywhere(data), (data.drives = undefined)) });
+  await unknown.page.getByText("Closest first, in a straight line.").waitFor();
+  await unknown.page.getByLabel("Free from").selectOption("5:30 am");
+  assert.equal(await drive(unknown.page, "Maroubra"), "20 min");
+  assert.deepEqual([...airport.errors, ...wharf.errors, ...unknown.errors], []);
+});
+
+test("the tides shown run from the last one before the surf to the first one after it", async (t) => {
+  const { page } = await open(t, {
+    change: (data) => {
+      rate(data, "2027-01-05", { Bondi: { 12: "FAIR", 13: "FAIR" }, Bronte: { 16: "FAIR", 17: "FAIR", 18: "FAIR" } });
+      rate(data, "2027-01-06", { Bondi: { 6: "FAIR" }, Bronte: { 18: "FAIR", 19: "FAIR" } });
+    },
+  });
+  const tides = async (name) => (await cardOf(page, name)).match(/Tide\s+(.+?)\s+Air/s)[1].replace(/\s+/g, " ");
+  assert.equal(await tides("Bondi"), "Low 11:24 am (0.4 m), high 5:37 pm (1.4 m)");
+  assert.equal(await tides("Bronte"), "Low 11:24 am (0.4 m), high 5:37 pm (1.4 m), low 11:49 pm (0.6 m)");
+  await tapDay(page, "6 Jan");
+  assert.equal(await tides("Bondi"), "High 6:02 am (1.6 m), low 12:14 pm (0.4 m)", "the one before it was yesterday's");
+  assert.equal(await tides("Bronte"), "Low 12:14 pm (0.4 m), high 6:27 pm (1.4 m)", "the one after it is tomorrow's");
+});
+
+test("a forecast saved before tides and weather still shows, without them", async (t) => {
+  const { page, errors } = await open(t, {
+    change: ({ spots: list }) => {
+      for (const spot of list) {
+        delete spot.tides;
+        for (const hour of Object.values(spot.days).flat()) delete hour.weather;
+      }
+    },
+  });
+  const cards = await page.locator(".spot dl").allInnerTexts();
+  assert.ok(cards.length > 0);
+  for (const card of cards) assert.match(card, /^Surf\s+[^\n]+\s+Wind\s+[^\n]+$/);
+  assert.deepEqual(errors, []);
+});
+
 test("hours that have passed aren't offered, and a finished day is dropped", async (t) => {
   const midday = await open(t, { now: NOW + 7.5 * HOUR, change: ({ spots: list }) => list.forEach((spot) => spot.days["2027-01-05"].forEach((hour) => (hour.rating = "FAIR"))) });
   assert.match(await midday.page.locator(".spot").first().innerText(), /Fair 12 pm to 8 pm/);
@@ -188,7 +315,14 @@ test("hours that have passed aren't offered, and a finished day is dropped", asy
 test("times are Sydney times wherever the phone thinks it is", async (t) => {
   const here = await open(t);
   const abroad = await open(t, { timezoneId: "Europe/London" });
+  for (const { page } of [here, abroad]) await page.getByLabel("Free from").selectOption("7:30 am");
+  assert.match(await text(here.page, "#summary"), /today from 7:30 am$/);
   assert.equal(await text(abroad.page, "main"), await text(here.page, "main"));
+  // Summer, winter, and the morning the clocks go back
+  const when = (date, time) => abroad.page.evaluate((words) => sydneyTime(...words), [date, time]);
+  assert.equal(await when("2027-01-05", "05:30"), START + 5.5 * HOUR);
+  assert.equal(await when("2027-07-05", "05:30"), Date.UTC(2027, 6, 4, 19, 30) / 1000);
+  assert.equal(await when("2027-04-04", "05:30"), Date.UTC(2027, 3, 3, 19, 30) / 1000);
 });
 
 test("made-up ratings are never shown as Surfline's", async (t) => {
@@ -304,6 +438,7 @@ test("if the laptop can't be reached, the page says so and can try again", async
 test("nothing spills off the side, and buttons are big enough for a thumb", async (t) => {
   for (const width of [320, 390, 430, 820, 1280]) {
     const { page } = await open(t, { width, location: NEAR_CURL_CURL, change: (data) => (data.sample = false) });
+    await page.getByLabel("Free from").selectOption("6:30 am");
     await page.locator("details summary").tap();
     assert.ok((await page.evaluate("document.documentElement.scrollWidth")) <= width, `at ${width} pixels wide`);
     const small = await page.evaluate("[...document.querySelectorAll('button, select')].filter((e) => e.offsetParent && e.offsetHeight < 44).map((e) => e.id || e.textContent)");

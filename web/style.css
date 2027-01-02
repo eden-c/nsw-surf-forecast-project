@@ -188,6 +188,17 @@ header p {
   color: inherit;
 }
 
+#free-from {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+#free {
+  padding: 0 0.75rem;
+}
+
 /* Green spots */
 
 h2 {
@@ -280,6 +291,7 @@ h3 {
 }
 
 .best strong {
+  display: inline-block;
   font-size: 1.15rem;
 }
 

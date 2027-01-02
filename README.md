@@ -39,6 +39,10 @@ your Apple password here.
 The page opens in your browser and fills in over about 5 minutes, one spot at a time. Keep the
 window open while you use the page. Ctrl+C stops it.
 
+**If you're only free from a certain time,** such as after dropping someone at the airport, choose
+where you'll be and set "Free from". The page then lists the spots you can still get to while
+they're green, best rating first. Drive times are estimates for light traffic.
+
 Surf heights are on the Hawaiian scale, like surfline.com's in Australia. That's about half the
 height of the wave's face.
 
@@ -81,7 +85,8 @@ Never show anyone `surfline-mcp/.env`. Your password is in it.
 ## Change the spots
 
 Edit `spots.json`, then restart. Each spot needs a name, a region, its latitude and longitude,
-and the address of its page on surfline.com.
+and the address of its page on surfline.com. A spot you add gets a rougher drive time, worked out
+from the straight-line distance, until someone adds its routes to `drives.json`.
 
 ## Ask Claude about the surf
 
@@ -111,7 +116,8 @@ contact Surfline. In macOS or Linux, put `SAVE_SCREENSHOTS=1` in front of `npm t
 | Path | What it does |
 | --- | --- |
 | `spots.json` | The surf spots and their Surfline pages. |
-| `suburbs.json` | Suburbs for people who don't share their location. |
+| `suburbs.json` | Suburbs, and the airport, for people who don't share their location. |
+| `drives.json` | Minutes by road from each suburb to each spot, in light traffic. |
 | `setup.js` | Gets surfline-mcp ready. |
 | `start.js` | Updates the forecast and serves the page. |
 | `lib/` | Talks to surfline-mcp, reads its answers, and serves the page's files. |
@@ -120,9 +126,13 @@ contact Surfline. In macOS or Linux, put `SAVE_SCREENSHOTS=1` in front of `npm t
 
 ## Credits
 
-- Ratings, surf and wind: [Surfline](https://www.surfline.com), for your own use only.
+- Ratings, surf, wind, tides and weather: [Surfline](https://www.surfline.com), for your own use
+  only.
 - Fetching them: [surfline-mcp](https://github.com/bengro/surfline-mcp) by bengro.
 - Most of the spots' Surfline addresses: [surf-report](https://github.com/uxhawk/surf-report) by
   uxhawk.
 - Beach positions: [CoastSat](https://zenodo.org/records/15614554), CC BY 4.0.
 - Suburbs: [GeoNames](https://www.geonames.org), CC BY 4.0.
+- Drive times: worked out with [OSRM](https://project-osrm.org) from map data ©
+  [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). `drives.json` is
+  available under the [ODbL](https://opendatacommons.org/licenses/odbl/1-0/).

@@ -5,12 +5,12 @@
 > they were about double the ones on surfline.com. That's fixed, but the fix hasn't been tried
 > on the real Surfline yet.
 
-All 43 tests pass on Windows, macOS and Linux.
+All 53 tests pass on Windows, macOS and Linux.
 
 ## Your next steps
 
-1. **After the next update, compare a few surf heights with surfline.com.** They should match.
-   Until then, older heights are marked "face height".
+1. **After the next update, compare a few surf heights and tides with surfline.com.** They should
+   match. Until then, older heights are marked "face height", and there are no tides or weather.
 2. **Try your phone** with `npm run phone`.
 3. **If it stops,** tell Claude the message it gives. Never share `surfline-mcp/.env`, which
    holds your password.
@@ -30,10 +30,17 @@ Tested with made-up answers only:
   If the connection drops, it tries again after an hour.
 - A spot Surfline doesn't know or doesn't rate is named on the page, and the rest still show.
 - The page: closest first, day picker, best time, Sydney times, suburb picker, dark mode.
+- "Free from": pick a place and a time, such as Sydney Airport from 5:30 am. It lists the spots you
+  can still get to while they're green, best rating first, then the shortest drive.
+- Tides and weather on each card. If Surfline leaves them out or changes how they look, the card
+  goes without them and everything else still works.
 - Your location stays in your browser.
 
 ## What's untested
 
+- **Tides and weather from the real Surfline.** Their layout comes from surfline-mcp's own code and
+  two other public projects. If `npm start` prints "no tides" or "no weather" beside a spot, tell
+  Claude.
 - **Surf heights on surfline.com's scale.** The tests only use made-up answers. If Surfline still
   sends face heights, the page marks them instead of passing them off as surfline.com's.
 - **Whether Surfline keeps letting it through.** It has worked once. Surfline could block it or
@@ -54,6 +61,14 @@ Tested with made-up answers only:
 - **It skips the tool's "surfable hours" answers,** which are wrong for Sydney. They miss the
   morning, and leave out hours rated Fair to good or Epic.
 - **Best time** is the longest unbroken stretch at the day's best rating, in daylight.
+- **Drive times are estimates for light traffic,** rounded up to 5 minutes. `drives.json` holds
+  real routes from each suburb to each spot, because straight lines are badly wrong across the
+  water: Palm Beach to MacMasters Beach is 14 km, but 109 minutes by road.
+- **Your own location is never sent anywhere to get a drive time.** The page uses the nearest
+  suburb's routes, and allows for how much closer or further away you are. For 100 random places,
+  9 in 10 drives came within about 8 minutes of the real route.
+- **With a "free from" time, an hour counts** only if you'd get there with at least half of it
+  left. The time isn't remembered, so yesterday's can't hide today's surf.
 - **Surf heights are on the Hawaiian scale,** like surfline.com's in Australia: about half the
   height of the wave's face. surfline-mcp asks for feet under a name Surfline doesn't seem to
   use, and gets face heights. `lib/surf-scale.cjs` changes that one setting as the tool starts,

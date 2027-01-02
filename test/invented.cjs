@@ -21,6 +21,9 @@ const SIZES = [
   { HI: [2, 3], FT: [4, 6], plus: true, humanRelation: "Chest to 1ft overhead" },
   { HI: [3, 4], FT: [6, 8], plus: false, humanRelation: "Overhead to well overhead" },
 ];
+const SKIES = ["CLEAR", "MOSTLY_CLEAR", "LIGHT_SHOWERS", "MOSTLY_CLOUDY", "CLEAR", "CLOUDY", "HEAVY_RAIN"]; // one for each day
+const FIRST_HIGH = 5 * HOUR + 12 * 60; // high tide at 5:12 am on the first day,
+const TIDE_TURNS = 6 * HOUR + 12.5 * 60; // then low and high by turns, this far apart
 const UNITS = { temperature: "C", tideHeight: "M", swellHeight: "FT", waveHeight: "FT", windSpeed: "KTS", pressure: "MB" };
 
 const idOf = (spot) => spot.surfline.match(/[0-9a-f]{24}/)[0];
@@ -43,6 +46,9 @@ function spotForecast(spotId, days = 7, scale = "HI") {
     const times = { midnight, dawn: midnight + SUNRISE - 1700, sunrise: midnight + SUNRISE, sunset: midnight + SUNSET, dusk: midnight + SUNSET + 1700 };
     return { ...times, ...Object.fromEntries(Object.keys(times).map((name) => [`${name}UTCOffset`, 11])) };
   });
+  const turns = Array.from({ length: days * 4 }, (_, i) => ({ timestamp: START + FIRST_HIGH + i * TIDE_TURNS, utcOffset: 11, type: i % 2 ? "LOW" : "HIGH", height: [1.62, 0.41, 1.38, 0.56][i % 4] }));
+  const tides = [...hours.map((h) => at(h, { type: "NORMAL", height: 1 })), ...turns.filter(({ timestamp }) => timestamp < START + days * 24 * HOUR)].sort((a, b) => a.timestamp - b.timestamp);
+  const weather = hours.map((h, i) => at(h, { temperature: 18.4 + Math.min(h.hour, 14) / 2, condition: `${h.hour < 6 || h.hour > 19 ? "NIGHT_" : ""}${SKIES[Math.floor(i / 24)]}`, pressure: 1015 }));
   return {
     spotId,
     days,
@@ -68,8 +74,8 @@ function spotForecast(spotId, days = 7, scale = "HI") {
         ),
       },
     },
-    tides: { associated: { utcOffset: 11, units: UNITS, tideLocation: { name: "Made up", min: 0, max: 2, lat, lon, mean: 1 } }, data: { tides: hours.map((h) => at(h, { type: "NORMAL", height: 1 })) } },
-    weather: { associated: { ...associated, weatherIconPath: "" }, data: { sunlightTimes: light, weather: hours.map((h) => at(h, { temperature: 22, condition: "CLEAR", pressure: 1015 })) }, permissions: { data: [], violations: [] } },
+    tides: { associated: { utcOffset: 11, units: UNITS, tideLocation: { name: "Made up", min: 0, max: 2, lat, lon, mean: 1 } }, data: { tides } },
+    weather: { associated: { ...associated, weatherIconPath: "" }, data: { sunlightTimes: light, weather }, permissions: { data: [], violations: [] } },
     sunlight: { associated: { location: associated.location }, data: { sunlight: light } },
   };
 }

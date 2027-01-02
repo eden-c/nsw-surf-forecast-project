@@ -38,7 +38,7 @@ async function until(check, seconds = 30) {
 
 test("npm start gets the forecasts, serves the page, and cleans up after itself", async (t) => {
   const folder = mkdtempSync(join(tmpdir(), "surf-start-"));
-  for (const name of ["start.js", "package.json", "suburbs.json", "lib", "web"]) cpSync(join(PROJECT, name), join(folder, name), { recursive: true });
+  for (const name of ["start.js", "package.json", "suburbs.json", "drives.json", "lib", "web"]) cpSync(join(PROJECT, name), join(folder, name), { recursive: true });
   const spots = JSON.parse(readFileSync(join(PROJECT, "spots.json"), "utf8")).slice(0, 2);
   writeFileSync(join(folder, "spots.json"), JSON.stringify(spots));
   symlinkSync(TOOL, join(folder, "surfline-mcp"), "junction");

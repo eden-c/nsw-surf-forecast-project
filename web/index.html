@@ -33,6 +33,9 @@
   <main>
     <p id="progress" role="status" hidden></p>
     <div id="days" role="group" aria-label="Day" hidden></div>
+    <label id="free-from" hidden>Free from
+      <select id="free"><option value="">Any time</option></select>
+    </label>
     <h2 id="summary" role="status">Loading the forecast…</h2>
     <p id="hint" hidden></p>
     <p id="scale" hidden></p>
@@ -42,16 +45,17 @@
   </main>
 
   <footer>
-    <p id="source" hidden>Ratings, surf and wind are Surfline's, through your own account. Keep this page to yourself, because Surfline doesn't allow its forecasts to be shared.</p>
+    <p id="source" hidden>Ratings, surf, wind, tides and weather are Surfline's, through your own account. Keep this page to yourself, because Surfline doesn't allow its forecasts to be shared.</p>
     <p id="made" hidden></p>
     <details>
       <summary>About this page</summary>
       <p>Green means Fair or better on Surfline's own scale: Very poor, Poor, Poor to fair, <strong>Fair, Fair to good, Good, Epic</strong>.</p>
-      <p>Only daylight hours are offered. Surf and wind are for the start of the time shown.</p>
+      <p>Only daylight hours are offered. Surf, wind and weather are for the start of the time shown.</p>
       <p>Surf heights are on the Hawaiian scale, like surfline.com's in Australia. That's about half the height of the wave's face.</p>
       <p>Distances are straight lines, so the drive can be much longer.</p>
+      <p>Choose a “free from” time to see only what you can still get to. Drive times are estimates for light traffic, rounded up to 5 minutes, from the suburb you choose or the one nearest to you. An hour counts if you'd get there with at least half of it left.</p>
       <p>Check conditions yourself before you paddle out.</p>
-      <p>Beach positions: <a href="https://zenodo.org/records/15614554">CoastSat</a>. Suburbs: <a href="https://www.geonames.org">GeoNames</a>. Both are used under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
+      <p>Beach positions: <a href="https://zenodo.org/records/15614554">CoastSat</a>. Suburbs: <a href="https://www.geonames.org">GeoNames</a>. Both are used under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Drive times: <a href="https://project-osrm.org">OSRM</a>, with map data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> under the ODbL.</p>
     </details>
   </footer>
 </body>
