@@ -1,111 +1,120 @@
-# NSW surf forecast
+# Green surf spots near you
 
-A mobile web page that lists surf spots near you, from Newcastle to Wollongong,
-that look good on the day you pick.
+A page that lists the surf spots near you, from Newcastle to Wollongong, that Surfline rates
+green (Fair or better) on the day you pick. Closest first.
 
-**The page:** https://eden-c.github.io/nsw-surf-forecast-project/ (once GitHub Pages is on)
+The ratings are Surfline's own. [surfline-mcp](https://github.com/bengro/surfline-mcp) fetches
+them with your paid account, and everything runs on your laptop. `STATUS.md` says what has been
+tested and what hasn't.
 
-See `STATUS.md` for what works, what is untested and what to do next.
+![The page on a phone, with made-up ratings](docs/screenshots/1-closest-first.png)
 
-![The page on a phone, with sample data](docs/screenshots/2-closest-first.png)
+## Before you start
 
-## Try it on your computer
+- **Surfline probably doesn't allow this.** Its [terms](https://www.surfline.com/terms-of-use)
+  ban automated access, and it blocks programs, so surfline-mcp makes its requests look like
+  Chrome's. Surfline could lock your account. That's your call to make.
+- **Keep it to yourself.** Don't put the page, the `private` folder or the `surfline-mcp` folder
+  online. Git already ignores both folders.
 
-You need Python 3.11 or newer.
+## Set it up, once
 
-    pip install -e .
-    python -m surf.build --source sample
-    python -m http.server --directory _site
+Install [Node 26](https://nodejs.org) and [Git](https://git-scm.com). Then open Terminal (on
+Windows, open Command Prompt, because PowerShell often refuses to run `npm`):
 
-Then open http://localhost:8000. Use `--source live` for the real forecast.
+    git clone -b surfline https://github.com/eden-c/nsw-surf-forecast-project.git
+    cd nsw-surf-forecast-project
+    npm run setup
+
+The last command downloads surfline-mcp, builds it, and asks for your Surfline email and
+password. They're saved only on your laptop, in `surfline-mcp/.env`, and sent only to Surfline.
+
+## Use it
+
+    npm start
+
+The page opens in your browser and fills in over about 5 minutes, one spot at a time. Keep the
+window open while you use the page. Ctrl+C stops it.
+
+It keeps what it fetched and asks Surfline again only once a forecast is 8 hours old. If
+Surfline refuses, it stops, says why, and doesn't ask again until you restart it.
+
+## On your phone
+
+    npm run phone
+
+This also prints an address for phones on the same Wi-Fi. Use it at home only, because anyone on
+that Wi-Fi can open the page. If your laptop asks whether to allow incoming connections, say yes.
+
+Phones share their location only with secure (https) pages, so here you choose a suburb instead.
+
+**To use your phone's location, or open the page away from home,** you can try
+[Tailscale](https://tailscale.com), which links your own devices privately. Nobody has tested
+this part yet:
+
+1. Install it on your laptop and phone, and
+   [turn on HTTPS](https://tailscale.com/docs/how-to/set-up-https-certificates).
+2. On the laptop, leave `npm start` running, and in a second window run
+   `tailscale serve --bg 8000`.
+3. Open the https address it prints on your phone.
+
+Don't use `tailscale funnel`. It would make the page public.
+
+## If it stops
+
+| It says | What to do |
+| --- | --- |
+| Surfline blocked the request | Leave it for a day. If it happens again, surfline-mcp may need updating. |
+| Surfline says it was asked too often | Leave it for a day. |
+| Surfline didn't accept your email and password | Run `npm run setup` and type them again. |
+| Surfline couldn't be reached | Check your internet. It tries again by itself after an hour. |
+| Surfline's answer wasn't laid out as expected | Show Claude the file `private/unreadable.json`. |
+
+Never show anyone `surfline-mcp/.env`. Your password is in it.
+
+## Change the spots
+
+Edit `spots.json`, then restart. Each spot needs a name, a region, its latitude and longitude,
+and the address of its page on surfline.com.
+
+## Ask Claude about the surf
+
+You can also connect surfline-mcp to Claude Code on your laptop. Use the full path to this
+folder:
+
+    claude mcp add --scope user surfline -- node "/full/path/nsw-surf-forecast-project/surfline-mcp/dist/presentation/mcp/server.js"
+
+Tell Claude to use `get_spot_forecast`. The tool's "surfable hours" answers are wrong for
+Sydney: they miss the morning, and leave out hours rated Fair to good or Epic.
 
 ## Run the tests
 
-    pip install -e ".[dev]"
-    playwright install chromium
-    pytest
+    npm ci
+    npx playwright install chromium
+    npm run setup
+    npm test
 
-The tests never touch the internet. Add `SAVE_SCREENSHOTS=1` to refresh `docs/screenshots`.
+They run the real surfline-mcp with made-up answers in place of its network calls, so they never
+contact Surfline. In macOS or Linux, put `SAVE_SCREENSHOTS=1` in front of `npm test` to refresh
+`docs/screenshots`.
 
 ## Where things are
 
 | Path | What it does |
 | --- | --- |
-| `spots.yaml` | The surf spots. Edit this to add, fix or remove one. |
-| `suburbs.yaml` | Suburbs for people who don't share their location. |
-| `surf/` | Fetches the forecast, scores it and builds the page. |
+| `spots.json` | The surf spots and their Surfline pages. |
+| `suburbs.json` | Suburbs for people who don't share their location. |
+| `setup.js` | Gets surfline-mcp ready. |
+| `start.js` | Updates the forecast and serves the page. |
+| `lib/` | Talks to surfline-mcp, reads its answers, and serves the page's files. |
 | `web/` | The page itself: plain HTML, CSS and JavaScript. |
-| `collector/` | Collects Surfline ratings on your laptop. |
-| `training/` | Learns from those ratings. |
-| `.github/workflows/` | The daily refresh, and the tests on pull requests. |
+| `test/` | The tests and their made-up forecasts. |
 
-## Collecting Surfline ratings
+## Credits
 
-This runs on your own laptop, never on GitHub. Set it up once:
-
-    pip install -e ".[collector]"
-    playwright install chromium
-
-**By hand.** Open a spot's page in Chrome or Edge and choose Save page as > "Webpage, Single
-File". Within 12 hours, run:
-
-    python -m collector import ~/Downloads/Narrabeen.mhtml
-
-**With the collector.** Surfline's terms are reported to ban automated access, and this is
-automated access, so read them first and decide for yourself.
-
-    python -m collector login      # once, to log in yourself in the window that opens
-    python -m collector collect    # once a day
-
-It opens each spot that has a Surfline address in `spots.yaml`, one at a time, 30 seconds
-apart. If Surfline blocks it, it stops and tells you.
-
-Both ways save the Open-Meteo forecast alongside the ratings.
-
-**The page reader is untested.** It was written without seeing a real page, so compare what it
-prints with the page. The top of `collector/reader.py` says how to fix it. Pages are kept, so
-`python -m collector reread` can read them all again afterwards.
-
-Everything stays in the `private` folder, which git ignores. Don't share that folder: it holds
-your Surfline login.
-
-## Training a classifier
-
-    pip install -e ".[training]"
-    python -m training --synthetic        # try the code on invented data; never saves a model
-    python -m training                    # compare the models on the ratings you collected
-    python -m training --save boosting    # also save one, trained on every date
-
-It compares a baseline that always says green, logistic regression and gradient boosting, next
-to the rough estimate. For each one it prints precision and recall for green, measured on the
-latest quarter of your collection dates. Hours close together are much alike, so treat small
-differences as noise.
-
-It needs ratings from at least 8 dates, read by a verified page reader. More dates with
-different swells will teach it more than more hours will.
-
-The web page can't use a trained model yet. It still shows the rough estimate.
-
-## How the rough estimate works
-
-Every daylight hour at every beach gets a score from 0 to 100. Green means 60 or more.
-It is a set of rules of thumb in `surf/score.py`. It is not Surfline's rating.
-
-    score = 100 x size x period x wind
-
-| Part | Full marks | No marks |
-| --- | --- | --- |
-| Size at the beach | 1.4 to 2.2 m | under 0.4 m, or over 5 m |
-| Swell period | 9.5 seconds or more | 5 seconds or less |
-| Wind | light, or off the land up to 30 km/h | 40 km/h or more off the sea |
-
-- **Swell angle** works through size. Swell coming straight at the beach keeps its full
-  height. At 45 degrees off it keeps 85%, at 90 degrees 40%, and from behind, nothing.
-- **Two swells** at once are combined into one height and one period.
-- **Wind along the beach** counts half as much as wind off the sea.
-- **Tide, sandbars, reefs and headlands** are ignored.
-- **Periods** are averages, because that is what Open-Meteo gives. Surf sites show the peak
-  period, which reads about 2 seconds longer. So 6.5, 8.2 and 9.5 seconds here match about
-  8, 10 and 12 there.
-- **Waves are read 14 km out to sea, and wind 5 km out.** On the coast itself, the wave model's
-  squares are partly sheltered and wind slowed by the land reads too light.
+- Ratings, surf and wind: [Surfline](https://www.surfline.com), for your own use only.
+- Fetching them: [surfline-mcp](https://github.com/bengro/surfline-mcp) by bengro.
+- Most of the spots' Surfline addresses: [surf-report](https://github.com/uxhawk/surf-report) by
+  uxhawk.
+- Beach positions: [CoastSat](https://zenodo.org/records/15614554), CC BY 4.0.
+- Suburbs: [GeoNames](https://www.geonames.org), CC BY 4.0.

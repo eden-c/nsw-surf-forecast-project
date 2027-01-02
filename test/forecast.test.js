@@ -180,8 +180,7 @@ test("a spot without a usable link is named, not asked about", async () => {
   assert.deepEqual(world.forecasts.page().spots.map((spot) => spot.why), ["it has no link in spots.json", "its link in spots.json isn't a Surfline spot"]);
 });
 
-test("every spot in the list has its own Surfline link and a place on this coast", () => {
-  assert.equal(new Set(spots.map(idOf)).size, 25);
-  for (const { name, region, lat, lon } of spots) assert.ok(name && region && lat < -32.8 && lat > -34.5 && lon > 150.8 && lon < 151.9, name);
-  assert.deepEqual(spots, spots.toSorted((a, b) => b.lat - a.lat), "listed north to south");
+test("every spot in the list has its own Surfline link and a place in NSW", () => {
+  assert.equal(new Set(spots.map(idOf)).size, spots.length);
+  for (const { name, region, lat, lon } of spots) assert.ok(name && region && lat < -28 && lat > -38 && lon > 149 && lon < 154, name);
 });

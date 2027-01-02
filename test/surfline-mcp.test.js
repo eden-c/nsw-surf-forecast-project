@@ -48,13 +48,13 @@ test("one login, then every spot's forecast, one spot at a time", async (t) => {
   const forecasts = await updateAll(surfline);
   assert.equal(forecasts.problem, null);
   const page = forecasts.page();
-  assert.equal(page.spots.filter((spot) => Object.keys(spot.days).length === 7).length, 25);
+  assert.equal(page.spots.filter((spot) => Object.keys(spot.days).length === 7).length, spots.length);
   const ratings = new Set(page.spots.flatMap((spot) => Object.values(spot.days).flat()).map((hour) => hour.rating));
   assert.ok(ratings.has("FAIR_TO_GOOD") && ratings.has("GOOD"), "no rating is lost on the way");
 
   const [login, ...asked] = lines();
   assert.equal(login, "POST /trusted/token");
-  assert.equal(asked.length, 25 * 6);
+  assert.equal(asked.length, spots.length * 6);
   spots.forEach((spot, i) => {
     const own = asked.slice(i * 6, i * 6 + 6);
     assert.ok(own.every((line) => line.endsWith(idOf(spot))), `${spot.name} is finished before the next spot starts`);
@@ -87,7 +87,7 @@ test("a spot Surfline doesn't know is skipped, and the rest still arrive", async
   assert.equal(forecasts.problem, null);
   const page = forecasts.page();
   assert.equal(page.spots[2].why, "Surfline doesn't know its link");
-  assert.equal(page.spots.filter((spot) => spot.days).length, 24);
+  assert.equal(page.spots.filter((spot) => spot.days).length, spots.length - 1);
 });
 
 test("if surfline-mcp dies, that is reported instead of waiting for ever", async (t) => {

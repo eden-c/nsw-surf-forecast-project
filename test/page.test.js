@@ -75,7 +75,8 @@ async function shoot(page, name) {
 test("sharing your location puts the closest green spot first", async (t) => {
   const { page, context, errors } = await open(t);
   const northToSouth = await names(page);
-  assert.deepEqual(northToSouth, spots.map((spot) => spot.name).filter((name) => northToSouth.includes(name)));
+  const latitudes = northToSouth.map((name) => spots.find((spot) => spot.name === name).lat);
+  assert.ok(isSorted(latitudes.map((lat) => -lat)), "north to south until it knows where you are");
   await context.grantPermissions(["geolocation"]);
   await context.setGeolocation(NEAR_CURL_CURL);
   await page.getByRole("button", { name: "Use my location" }).tap();

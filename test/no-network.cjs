@@ -3,6 +3,7 @@
 //
 //   REQUESTS   a file that gets one line for each request the tool tries to make
 //   GOES_WRONG what should fail, and after how many spots, such as "blocked 3"
+//   PROCESSES  a file that gets the process number of each copy of the tool that starts
 
 const { appendFileSync } = require("node:fs");
 const { createRequire } = require("node:module");
@@ -14,7 +15,7 @@ const BLOCK_PAGE = "<html>\r\n<head><title>502 Bad Gateway</title></head>\r\n<bo
 const PROBLEMS = { blocked: [403, BLOCK_PAGE], busy: [429, "Too many requests"], "unknown-spot": [404, "{}"], broken: [500, "{}"] };
 const seen = [];
 
-if (/mcp.server\.js$/.test(process.argv[1])) process.on("exit", () => appendFileSync(process.env.REQUESTS, "surfline-mcp ended\n"));
+if (process.env.PROCESSES && /mcp.server\.js$/.test(process.argv[1])) appendFileSync(process.env.PROCESSES, `${process.pid}\n`);
 
 Impit.prototype.fetch = async function (address, request = {}) {
   const { origin, pathname, searchParams } = new URL(address);

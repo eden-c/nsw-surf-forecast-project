@@ -1,169 +1,67 @@
 # Status
 
-> **The forecast is real.** On 29 December 2026 Open-Meteo gave 9 days of waves and 16 of wind,
-> so the page covers 9 days. **None of them has a green spot.** It's a small week with one windy
-> south swell. The best hour is 8 am on Saturday 2 January at Catherine Hill Bay, which scores
-> 57. Green needs 60.
+> **Not yet tried on the real Surfline.** It can only run on your laptop, so every test so far
+> has used made-up answers. Your first `npm start` is the real test.
 
-All seven stages are built and on the `main` branch. All 165 tests pass on Python 3.11, 3.13
-and 3.14.
+This version lives on the `surfline` branch. All 41 tests pass on Windows, macOS and Linux.
 
 ## Your next steps
 
-1. **Turn on GitHub Pages.** Open the
-   [Pages settings](https://github.com/eden-c/nsw-surf-forecast-project/settings/pages) and set
-   Build and deployment > Source to **GitHub Actions**. Until then, every "Daily forecast" run
-   fails at its last step.
-2. **Put the page online.** Open
-   [Daily forecast](https://github.com/eden-c/nsw-surf-forecast-project/actions/workflows/daily.yml)
-   and press Run workflow. After that it runs by itself twice a day. If it fails with "Daily API
-   request limit exceeded", try again after 11 am Sydney time, when the limit resets (10 am in
-   winter).
-3. **Open the page** on your phone and tap "Use my location":
-   https://eden-c.github.io/nsw-surf-forecast-project/
-4. **Check the spots.** 11 of them have a `check` note in `spots.yaml`. Add any Surfline
-   addresses you know, too. Only three spots have one, and the collector skips the rest.
-5. **Set up your laptop.** You need Python 3.11 or newer.
+1. **Set it up on your laptop.** Follow "Set it up, once" in `README.md`, then run `npm start`.
+2. **Check it against Surfline.** Pick three or four spots and compare the rating, surf and wind
+   for the same hour on surfline.com. If something differs, tell Claude which spot and hour.
+3. **If it stops,** tell Claude the message it gives. Never share `surfline-mcp/.env`, which
+   holds your password.
+4. **Try your phone** with `npm run phone`.
+5. **Once you're happy, merge it.** Open
+   [this comparison](https://github.com/eden-c/nsw-surf-forecast-project/compare/main...surfline),
+   create a pull request and merge it. Until then, `main` keeps the old version, and its daily
+   job fails twice a day because GitHub Pages is off.
 
-       git clone https://github.com/eden-c/nsw-surf-forecast-project.git
-       cd nsw-surf-forecast-project
-       python3 -m venv .venv            # Windows: py -m venv .venv
-       source .venv/bin/activate        # Windows: .venv\Scripts\activate
-       pip install -e ".[collector,training]"
-       playwright install chromium
+## What works, with made-up answers
 
-6. **Try the page reader on a real page.** Open a spot on Surfline in Chrome and choose Save
-   page as > "Webpage, Single File". Then run this and compare what it prints with the page:
+- `npm run setup` downloads and builds surfline-mcp, and saves your login where only your user
+  account can read it.
+- The real surfline-mcp program logs in once and gets all 25 spots, one at a time.
+- It stops at the first refusal: a block, too many requests, a wrong password or an odd answer.
+  If the connection drops, it tries again after an hour.
+- A spot Surfline doesn't know or doesn't rate is named on the page, and the rest still show.
+- The page: closest first, day picker, best time, Sydney times, suburb picker, dark mode.
+- Your location stays in your browser.
 
-       python -m collector import ~/Downloads/NAME-OF-FILE.mhtml
+## What's untested
 
-   It will probably be wrong at first. Give the saved page to Claude and ask it to fix
-   `collector/reader.py`. When it's right, set `VERIFIED = True` in `collector/reader.py` and
-   run `python -m collector reread`. Keep the saved page out of the public repository, because
-   it may contain your account details.
-7. **Collect ratings once a day.** Either save pages by hand and import them within 12 hours,
-   or use the collector:
+- **Everything that depends on the real Surfline:** logging in, whether it lets the tool
+  through, and whether its answers look as expected. Two good signs: surfline-mcp's author
+  checked it against Surfline on 19 September 2026, and this project reads real answers from
+  2023 correctly.
+- **22 of the 25 spot addresses.** You gave three. The rest come from a public list, and each
+  one matches by name and is within 1 km. The page says so if one turns out to be more than
+  5 km off.
+- **Real phones.** The tests use Chrome at phone width.
+- **Tailscale,** for using your phone's location or opening the page away from home.
 
-       python -m collector login        # once, to log in yourself
-       python -m collector collect      # daily
+## Decisions
 
-   **Read Surfline's terms before using `collect`.** They are reported to ban "any robot,
-   spider, scraper or other automated means" of access. I only have that from
-   [another project](https://github.com/bengro/surfline-mcp), because I didn't open Surfline's
-   site. Importing pages you saved by hand involves no automation.
-8. **Train a model** once you have ratings from at least 8 dates, and ideally 30 or more:
+- **Green means Fair or better** on Surfline's own scale.
+- **It runs only on your laptop.** Your password and Surfline's forecasts shouldn't be on GitHub,
+  and Surfline locks accounts that are used in several places at once.
+- **It goes slowly on purpose.** One spot at a time with a 10-second pause, and no spot more than
+  once in 8 hours. An update is about 150 requests.
+- **It uses one exact version of surfline-mcp** (`a545547`). Claude read all of that version's
+  own code: it sends your login only to Surfline and doesn't save it anywhere else. One package
+  it uses, `impit`, comes ready-built, so its code hasn't been read.
+- **It skips the tool's "surfable hours" answers,** which are wrong for Sydney. They miss the
+  morning, and leave out hours rated Fair to good or Epic.
+- **Best time** is the longest unbroken stretch at the day's best rating, in daylight.
+- **Surf height instead of swell,** because the tool doesn't fetch swell size, period or
+  direction.
+- **Seven days,** because that's as far ahead as the tool goes.
 
-       python -m training
+`npm audit` lists 10 problems in packages surfline-mcp installs. They are in web-server and
+sign-in code that this project doesn't use.
 
-   If one clearly beats the rough estimate, the next job is to put it on the page. That part
-   isn't built.
+## What this replaces
 
-## What works
-
-- **The real forecast**, from Open-Meteo to the finished page.
-- **The page.** Location button, suburb list if location is refused, day picker, and green
-  spots by distance with best time, swell and wind. Tested in Chrome at phone width. In
-  `docs/screenshots`, pictures 1 to 7 use labelled sample data so there is something green to
-  show. Picture 8 is the real forecast.
-- **The forecast code's safety checks.** It copes with gaps, retries short outages, refuses bad
-  data, and leaves the last good page alone when something fails.
-- **The tests and the daily build, on GitHub.** The first run read the real forecast there and
-  built the page.
-- **Importing, storing and re-reading saved pages**, using a page I made up.
-- **Training**, using invented ratings. No model was saved.
-
-## What is untested
-
-- **Publishing the page.** The first run couldn't, because GitHub Pages was off. The twice-daily
-  schedule hasn't started a run yet either.
-- **The Surfline page reader.** It was written without seeing a real page.
-- **The collector.** I never ran it. The browser window and your saved login are untried.
-- **Training on real ratings.**
-- **Real phones, and Safari.** I only had Chrome.
-- **Whether green means good surf.** Compare it with what you see at the beach.
-
-## Decisions I made
-
-**Spots**
-- 25 spots, denser around Sydney. I left out Sandon Point because it is a point break that
-  bends swell around a corner, which a simple score gets wrong.
-- Positions and directions come from CoastSat's beach survey lines, not from memory. They
-  agree with GeoNames place locations.
-- 11 spots have a `check` note in `spots.yaml` where the beach curves a lot or I had to
-  choose which part of it to use.
-
-**Forecast data**
-- Each run asks for 16 days, the most Open-Meteo allows, then counts how many really came
-  back. Waves stop first, so expect 9 days on the page.
-- Waves are read 14 km out to sea. The wave model works in 8 km squares, and those on the coast
-  are partly sheltered. Manly's was inside Sydney Harbour.
-- Wind is read over the water, 5 km out. Open-Meteo prefers land by default, and that made a
-  40 km/h southerly on 1 January look like 20. The page would have called 16 blown-out beaches
-  green that day.
-- One request covers all 25 spots, so a run uses roughly 60 of the 10,000 free calls a day.
-- If a real forecast can't be fetched, the run fails. It never falls back to sample data.
-- Replies with the wrong units, missing spots or a far-away location are refused.
-- Sample data carries a mark inside the data itself, which switches on the page's warning.
-
-**Rough score**
-- Size, period and wind multiply together, so one bad part sinks the hour.
-- Swell angle shrinks the wave height instead of the score. That lets a big south swell
-  suit sheltered Manly while being too big for open beaches.
-- Open-Meteo gives average periods, not the longer peak periods surf sites show. I compared 92
-  days of its averages with the peaks from three other wave models, then converted the marks.
-- Green starts at 60. That is my judgement and has not been compared with real surf. Over the 92
-  days to 29 December, each of seven beaches from Merewether to North Wollongong would have been
-  green on 17% to 41% of days, mostly in the mornings.
-- Point breaks score too low in swell that bends around a corner.
-
-**Web page**
-- Your location is held in memory only. It isn't saved or sent, and the page's security
-  policy blocks connections to any other site. A suburb you pick is remembered.
-- Before you share a location, green spots are listed north to south, so the page is
-  useful straight away.
-- Distances are straight lines. Broken Bay makes Whale Beach look close to MacMasters
-  Beach when the drive is well over an hour.
-- Each day shows how many spots are green. A day with none names its best hour and points to the
-  next day that has some.
-- Hours already past and hours in the dark are never offered.
-- Swell shown is the height out at sea, in metres. Wind is in km/h, over the water.
-
-**Daily job**
-- It runs at 3:43 am and 11:43 am Sydney time (an hour earlier in winter). A new wave
-  forecast is ready before each run.
-- The second run is there because GitHub's machines share internet addresses, so they can
-  hit the same "Daily API request limit exceeded" that I did. That limit resets in between.
-- It also runs when something is pushed to `main`, or when you press "Run workflow".
-- If the forecast can't be fetched, the run fails and the last page stays online. The page
-  warns people once its forecast is more than 36 hours old.
-- GitHub pauses scheduled jobs in a public repository after 60 days without a commit. If that
-  happens, turn the job back on in the Actions tab.
-- I added a second small workflow that runs the tests on pull requests, so changes to
-  `spots.yaml` get checked too.
-
-**Laptop collector**
-- Every page is saved first, then read from the saved copy with the network off. Once the
-  reader is fixed against a real page, `reread` goes back over everything, so pages
-  collected before then aren't wasted.
-- The reader goes by the words on the page, because I couldn't see its code. Its ratings are
-  stored as unverified, and training refuses them until you mark the reader as verified.
-- It waits 30 seconds between pages and never retries. An error, a redirect, a CAPTCHA or a
-  page it can't read ends the run.
-- It fetches the forecast before opening the browser, so Surfline isn't visited for nothing.
-- An imported page is only paired with a forecast from within 12 hours of saving it. A later
-  forecast would know things Surfline didn't at the time.
-- Height and wind are stored as worded on the page. Training doesn't use them, because the
-  web page won't have them.
-
-**Training**
-- Green means a label of Fair or better. I couldn't check where Surfline's green starts, so
-  training prints every label with its colour for you to compare.
-- The latest quarter of the collection dates is the test. The same hour appears on many
-  dates, so hours from the test period are also removed from the earlier dates. Without that,
-  models scored well even on random labels.
-- The baseline says green every time. A model is only worth using if it beats the rough
-  estimate too, so that is in the same table.
-- Gradient boosting normally holds out rows at random to decide when to stop. I turned that off.
-- Models see only Open-Meteo data and the beach's direction, because that is all the page has.
-- Nothing is tuned. There is no point until there are real ratings.
-- A model can't be saved if any of its data is synthetic.
+The rough score, the page collector, the training pipeline, the daily job and the GitHub Pages
+site. They're all still on `main` until you merge.

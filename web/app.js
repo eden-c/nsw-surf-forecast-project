@@ -64,14 +64,14 @@ function bestStretch(hours) {
   return { rank: top, rating: longest[0].rating, first: longest[0], from: longest[0].time, to: longest.at(-1).time };
 }
 
-/** Every spot with its best stretch of the day, closest first. Without a place they stay north to south. */
+/** Every spot with its best stretch of the day, closest first. Without a place they go north to south. */
 function spotsOn(date) {
   const spots = [];
   for (const spot of forecast.spots) {
     const hours = hoursLeft(spot, date);
     if (hours.length) spots.push({ ...spot, hours, best: bestStretch(hours), km: place && kmBetween(place, spot) });
   }
-  return place ? spots.sort((a, b) => a.km - b.km) : spots;
+  return spots.sort(place ? (a, b) => a.km - b.km : (a, b) => b.lat - a.lat);
 }
 const greenSpots = (date) => spotsOn(date).filter((spot) => spot.best.rank >= GREEN);
 

@@ -19,6 +19,14 @@ const freePort = () =>
     });
   });
 
+function isRunning(processNumber) {
+  try {
+    return process.kill(processNumber, 0); // signal 0 only asks whether it exists
+  } catch {
+    return false;
+  }
+}
+
 async function until(check, seconds = 30) {
   for (let i = 0; i < seconds * 10; i++) {
     const result = await check();
@@ -35,7 +43,9 @@ test("npm start gets the forecasts, serves the page, and cleans up after itself"
   writeFileSync(join(folder, "spots.json"), JSON.stringify(spots));
   symlinkSync(TOOL, join(folder, "surfline-mcp"), "junction");
   const requests = join(folder, "requests.txt");
-  writeFileSync(requests, "");
+  const processes = join(folder, "processes.txt");
+  for (const file of [requests, processes]) writeFileSync(file, "");
+  const lines = (file) => readFileSync(file, "utf8").split("\n").filter(Boolean);
   writeFileSync(join(folder, "login"), loginFile("surfer@example.com", "it's \"fine\" #1"));
   const port = await freePort();
 
@@ -51,7 +61,7 @@ test("npm start gets the forecasts, serves the page, and cleans up after itself"
     const noNetwork = join(PROJECT, "test", "no-network.cjs").replaceAll("\\", "/");
     const program = spawn(process.execPath, ["start.js", "--no-open", "--port", String(port)], {
       cwd: folder,
-      env: { ...process.env, NODE_OPTIONS: `--require="${noNetwork}"`, TOOL_SERVER, REQUESTS: requests, DOTENV_CONFIG_PATH: join(folder, "login") },
+      env: { ...process.env, NODE_OPTIONS: `--require="${noNetwork}"`, TOOL_SERVER, REQUESTS: requests, PROCESSES: processes, DOTENV_CONFIG_PATH: join(folder, "login") },
     });
     running.push(program);
     program.output = "";
@@ -75,14 +85,15 @@ test("npm start gets the forecasts, serves the page, and cleans up after itself"
   assert.equal((await page()).problem, null);
   assert.match(first.output, new RegExp(`Your page: http://localhost:${port}`));
   assert.match(first.output, /1 of 2 {2}Nobbys Beach\n +2 of 2 {2}Newcastle Beach\nDone at/);
-  const asked = readFileSync(requests, "utf8").trim().split("\n");
-  assert.equal(asked.length, 1 + 2 * 6, "the second copy asked Surfline for nothing");
+  assert.equal(lines(requests).length, 1 + 2 * 6, "the second copy asked Surfline for nothing");
 
+  const [tool] = lines(processes);
+  assert.ok(isRunning(tool));
   first.kill("SIGKILL"); // as if the window had been closed
-  await until(() => readFileSync(requests, "utf8").trim().endsWith("surfline-mcp ended"), 10);
+  await until(() => !isRunning(tool), 10);
 
   const third = start();
   await until(() => third.output.includes("less than 8 hours old, so Surfline wasn't asked again"));
   assert.ok((await page()).spots.every((spot) => spot.days), "the saved forecast is shown straight away");
-  assert.ok(readFileSync(requests, "utf8").trim().endsWith("surfline-mcp ended"), "with no new login");
+  assert.equal(lines(processes).length, 1, "surfline-mcp wasn't even started");
 });
