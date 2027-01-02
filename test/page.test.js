@@ -200,7 +200,7 @@ test("made-up ratings are never shown as Surfline's", async (t) => {
 
   const real = await open(t, { change: (data) => (data.sample = false) });
   assert.equal(await real.page.locator("#sample").isVisible(), false);
-  assert.equal(await text(real.page, "#meaning"), "Newcastle to Wollongong. Surfline rates these Fair or better.");
+  assert.equal(await text(real.page, "#meaning"), "Newcastle to Wollongong. Green means Surfline rates it Fair or better.");
   assert.match(await text(real.page, "#source"), /Keep this page to yourself/);
   const link = real.page.getByRole("link", { name: "See it on Surfline" }).first();
   assert.match(await link.getAttribute("href"), /^https:\/\/www\.surfline\.com\/surf-report\/[a-z-]+\/[0-9a-f]{24}$/);
@@ -217,6 +217,16 @@ test("a refused update is explained on the page, next to how old the forecast is
     "The update stopped at 4:00 am today. Surfline blocked the request (error 403). Leave it for a day before you start it again. This forecast is from 5:00 am on Tue 5 Jan.",
   );
   await shoot(page, "4-update-refused");
+
+  const first = await open(t, {
+    change: (data) => {
+      data.problem = { at: NOW, text: "Surfline blocked the request (error 403). Leave it for a day before you start it again." };
+      for (const spot of data.spots) delete spot.days;
+    },
+  });
+  assert.equal(await text(first.page, "#summary"), "No forecast yet");
+  assert.match(await text(first.page, "#alert"), /Leave it for a day/);
+  assert.equal(await first.page.locator("#hint").isVisible(), false, "nothing tells you to start it again now");
 });
 
 test("the first update fills the page in as it goes", async (t) => {
@@ -268,12 +278,13 @@ test("if the laptop can't be reached, the page says so and can try again", async
 });
 
 test("nothing spills off the side, and buttons are big enough for a thumb", async (t) => {
-  for (const width of [320, 390, 430, 820]) {
+  for (const width of [320, 390, 430, 820, 1280]) {
     const { page } = await open(t, { width, location: NEAR_CURL_CURL, change: (data) => (data.sample = false) });
     await page.locator("details summary").tap();
     assert.ok((await page.evaluate("document.documentElement.scrollWidth")) <= width, `at ${width} pixels wide`);
     const small = await page.evaluate("[...document.querySelectorAll('button, select')].filter((e) => e.offsetParent && e.offsetHeight < 44).map((e) => e.id || e.textContent)");
     assert.deepEqual(small, []);
+    if (width >= 820) assert.ok(await page.evaluate("document.querySelector('#days').scrollWidth <= document.querySelector('#days').clientWidth"), "a mouse can reach every day");
   }
   const dark = await open(t, { location: NEAR_CURL_CURL, colorScheme: "dark" });
   await tapDay(dark.page, "9 Jan");

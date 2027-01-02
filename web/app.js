@@ -149,7 +149,7 @@ function draw() {
 
   $("sample").hidden = !sample;
   $("source").hidden = sample;
-  say("meaning", `Newcastle to Wollongong. ${sample ? "Made-up ratings, for testing only." : "Surfline rates these Fair or better."}`);
+  say("meaning", `Newcastle to Wollongong. ${sample ? "Made-up ratings, for testing only." : "Green means Surfline rates it Fair or better."}`);
   say("alert", oldest || problem ? alertWords(oldest) : "");
   say("progress", updating && days.length ? `Updating from Surfline: ${updating.done} of ${count(updating.total, "spot")} done.` : "");
   say("made", oldest ? `Updated at ${timeAndDay(oldest)}, Sydney time.` : "");
@@ -167,7 +167,7 @@ function draw() {
       say("hint", `${updating.done} of ${count(updating.total, "spot")} done. This page fills in by itself.`);
     } else {
       say("summary", times.length ? "This forecast has run out" : "No forecast yet");
-      say("hint", "Start this page on your laptop again to get a new one.");
+      say("hint", $("alert").hidden ? "Start this page on your laptop again to get a new one." : ""); // an alert says what to do
     }
     return;
   }
