@@ -29,6 +29,9 @@ Windows, open Command Prompt, because PowerShell often refuses to run `npm`):
 The last command downloads surfline-mcp, builds it, and asks for your Surfline email and
 password. They're saved only on your laptop, in `surfline-mcp/.env`, and sent only to Surfline.
 
+If you sign in to Surfline with Apple, set a Surfline password on surfline.com first. Never type
+your Apple password here.
+
 ## Use it
 
     npm start

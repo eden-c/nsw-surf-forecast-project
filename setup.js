@@ -36,6 +36,7 @@ else console.log("Nobody is at the keyboard, so no login was saved.");
 async function saveLogin() {
   const saved = existsSync(TOOL_LOGIN);
   console.log("It's saved only on this laptop, in surfline-mcp/.env, and sent only to Surfline.");
+  console.log("If you sign in to Surfline with Apple, set a Surfline password on surfline.com first. Never type your Apple password here.");
   const email = (await ask(saved ? "Email (press Enter to keep the login you saved before): " : "Email: ")).trim();
   if (!email) return console.log(saved ? "\nReady. Now run: npm start" : "\nNo login saved. Run this again when you have it.");
   const password = await ask("Password (it won't show as you type): ", { hidden: true });
